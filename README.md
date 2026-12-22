@@ -15,7 +15,7 @@
 
 ## 首页说明
 
-- `render-backend/public/index.html` 是项目博客型首页，项目卡片数据来自 `render-backend/public/projects.json`（字段：`id/title/glyph/accent/featured/status/year/summary/tags/link/repo/image`）。
+- `render-backend/public/index.html` 是项目博客型首页，项目卡片数据来自 `render-backend/public/projects.json`（字段：`id/title/glyph/accent/featured/status/year/summary/tags/link/repo/image/detail`）；`detail` 为可选 Markdown 正文，填了之后点击项目卡片会弹出项目大观，未填则卡片直接跳外链。
 - 原完整主页（AI 助手、登录注册、发帖）保留在 `render-backend/public/homee.html`；首页页脚版权文字里的 `Ccl` 是隐藏入口，点击即可进入。
 - 隐藏入口只是不显眼，GitHub Pages 为公开静态站，`homee.html` 仍可被直接访问。
 

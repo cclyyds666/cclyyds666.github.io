@@ -181,9 +181,36 @@
             border-top: 1px solid var(--line);
         }
         .project-year { color: var(--muted); font-size: 12px; }
-        .project-links { display: flex; gap: 12px; font-size: 13px; font-weight: 800; }
-        .project-links a { color: var(--teal-dark); }
-        .project-links a:hover { text-decoration: underline; }
+        .project-links { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 800; }
+        .project-links a,
+        .project-links button { color: var(--teal-dark); }
+        .project-links a:hover,
+        .project-links button:hover { text-decoration: underline; }
+        .project-links button {
+            padding: 0;
+            border: 0;
+            background: none;
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        button.project-cover {
+            width: 100%;
+            border: 0;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        .project-title-btn {
+            padding: 0;
+            color: inherit;
+            border: 0;
+            background: none;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        .project-title-btn:hover { color: var(--teal-dark); }
         .empty-note {
             grid-column: 1 / -1;
             padding: 28px;
@@ -207,9 +234,16 @@
             border-radius: 20px;
             background: var(--paper-strong);
             box-shadow: none;
+            cursor: pointer;
             transition: transform 0.2s ease, box-shadow 0.2s ease;
         }
         .post.home-post:hover { transform: translateY(-3px); box-shadow: var(--soft-shadow); }
+        .post.home-post:focus-visible,
+        .project-card button:focus-visible {
+            outline: 2px solid var(--teal);
+            outline-offset: 2px;
+        }
+        .home-post .read-hint { color: var(--teal-dark); font-weight: 800; }
         .home-post time { color: var(--rose); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; }
         .home-post h4 { margin-top: 8px; color: var(--teal-dark); font-size: 19px; line-height: 1.4; }
         .home-post p {
@@ -265,18 +299,99 @@
         .secret-entry:hover { color: inherit; }
         footer { color: var(--muted); }
 
+        /* ===== 阅读弹窗：项目详情 / 博客全文 ===== */
+        .reader-content {
+            width: min(780px, calc(100% - 24px));
+            max-height: 88vh;
+            padding: 30px 34px 34px;
+        }
+        .reader-kicker {
+            color: var(--rose);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+        .reader-content h2 { margin: 8px 0 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.25; }
+        .reader-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; color: var(--muted); font-size: 13px; }
+        .reader-body {
+            margin-top: 18px;
+            color: var(--ink);
+            font-size: 15px;
+            line-height: 1.85;
+            overflow-wrap: anywhere;
+        }
+        .reader-body > :first-child { margin-top: 0; }
+        .reader-body h1,
+        .reader-body h2,
+        .reader-body h3,
+        .reader-body h4 { margin: 22px 0 8px; line-height: 1.35; }
+        .reader-body h1 { font-size: 24px; }
+        .reader-body h2 { font-size: 21px; }
+        .reader-body h3 { font-size: 18px; }
+        .reader-body p { margin: 10px 0; }
+        .reader-body ul,
+        .reader-body ol { margin: 10px 0; padding-left: 22px; }
+        .reader-body li { margin: 4px 0; }
+        .reader-body a,
+        .reader-body button { color: var(--teal-dark); text-decoration: underline; }
+        .reader-body img { max-width: 100%; height: auto; margin: 10px 0; border-radius: 12px; }
+        .reader-body blockquote {
+            margin: 14px 0;
+            padding: 10px 16px;
+            color: var(--muted);
+            border-left: 3px solid var(--rose);
+            border-radius: 0 12px 12px 0;
+            background: rgba(217, 70, 111, 0.08);
+        }
+        .reader-body pre {
+            margin: 12px 0;
+            padding: 14px 16px;
+            overflow-x: auto;
+            color: #e2e8f0;
+            border-radius: 12px;
+            background: #14202b;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        .reader-body code { padding: 1px 5px; border-radius: 6px; background: rgba(15, 118, 110, 0.1); font-size: 13px; }
+        .reader-body pre code { padding: 0; color: inherit; background: transparent; }
+        .reader-body table { width: 100%; margin: 12px 0; border-collapse: collapse; font-size: 14px; }
+        .reader-body th,
+        .reader-body td { padding: 6px 10px; text-align: left; border: 1px solid var(--line); }
+        .reader-body hr { margin: 18px 0; border: 0; border-top: 1px solid var(--line); }
+        .reader-loading { padding: 28px 0; color: var(--muted); text-align: center; }
+        .reader-note { margin-top: 14px; color: var(--muted); font-size: 13px; }
+        .reader-foot {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+        }
+        .reader-foot .button { padding: 8px 14px; font-size: 13px; }
+        .reader-foot:empty { display: none; }
+        .reader-close-row { display: flex; justify-content: flex-end; margin-top: 20px; }
+        .reader-close-row:empty { display: none; }
+
         @media (prefers-color-scheme: dark) {
             .tag, .tag-cloud span { color: #5eead4; background: rgba(20, 184, 166, 0.16); }
             .profile-links a { background: rgba(255, 255, 255, 0.06); }
             .quote-tile { background: rgba(30, 41, 59, 0.94); }
-            .home-post h4, .project-links a, .project-body h3 a:hover, .profile-links a:hover { color: var(--teal); }
+            .home-post h4, .project-links a, .project-links button, .project-body h3 a:hover, .project-body .project-title-btn:hover, .profile-links a:hover { color: var(--teal); }
+            .home-post .read-hint, .reader-body a { color: var(--teal); }
         }
         [data-theme="dark"] .tag,
         [data-theme="dark"] .tag-cloud span { color: #5eead4; background: rgba(20, 184, 166, 0.16); }
         [data-theme="dark"] .profile-links a { background: rgba(255, 255, 255, 0.06); }
         [data-theme="dark"] .quote-tile { background: rgba(30, 41, 59, 0.94); }
         [data-theme="dark"] .home-post h4,
-        [data-theme="dark"] .project-links a { color: var(--teal); }
+        [data-theme="dark"] .project-links a,
+        [data-theme="dark"] .project-links button,
+        [data-theme="dark"] .home-post .read-hint,
+        [data-theme="dark"] .reader-body a,
+        [data-theme="dark"] .project-body .project-title-btn:hover { color: var(--teal); }
 
         @media (max-width: 1020px) {
             .hero-bento { grid-template-columns: 1fr; padding: 34px 28px 28px; }
@@ -296,6 +411,7 @@
             .project-card.featured .project-cover { height: 186px; }
             .project-card.featured .cover-glyph { font-size: 64px; }
             .project-card.featured .project-body h3 { font-size: 22px; }
+            .reader-content { padding: 24px 18px 26px; }
         }
     </style>
 </head>
@@ -437,6 +553,20 @@
     </div>
     <button class="music-player-toggle" id="musicToggle" onclick="toggleMusicPlayer()" aria-label="打开音乐播放器">音乐</button>
 
+    <!-- 阅读弹窗：项目大观 / 博客全文 -->
+    <div class="modal-overlay hidden" id="readerModal" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
+        <div class="modal-content reader-content" id="readerPanel" tabindex="-1">
+            <button class="close-modal" type="button" id="readerClose" aria-label="关闭阅读窗口">✕</button>
+            <p class="reader-kicker" id="readerKicker"></p>
+            <h2 id="readerTitle"></h2>
+            <div class="reader-meta" id="readerMeta"></div>
+            <div class="reader-body" id="readerBody"></div>
+            <div class="reader-foot" id="readerFoot"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>
         const API_BASE_URL = window.SITE_API_BASE_URL || 'https://cclyyds666-personal-site-h8kk.onrender.com';
         const PROJECTS_URL = 'projects.json';
@@ -522,11 +652,16 @@
         function renderProjectCard(item) {
             const card = document.createElement('article');
             card.className = 'project-card' + (item.featured ? ' featured' : '');
+            const hasDetail = Boolean(item.detail && String(item.detail).trim());
 
             const accent = ALLOWED_ACCENTS.includes(item.accent) ? item.accent : 'teal';
-            const cover = document.createElement(item.link ? 'a' : 'div');
+            const cover = document.createElement(hasDetail ? 'button' : (item.link ? 'a' : 'div'));
             cover.className = 'project-cover accent-' + accent;
-            if (item.link) {
+            if (hasDetail) {
+                cover.type = 'button';
+                cover.setAttribute('aria-label', '阅读项目详情：' + (item.title || '未命名项目'));
+                cover.addEventListener('click', () => openProjectDetail(item));
+            } else if (item.link) {
                 cover.href = item.link;
                 cover.target = '_blank';
                 cover.rel = 'noopener noreferrer';
@@ -566,7 +701,14 @@
             }
 
             const heading = document.createElement('h3');
-            if (item.link) {
+            if (hasDetail) {
+                const detailBtn = document.createElement('button');
+                detailBtn.type = 'button';
+                detailBtn.className = 'project-title-btn';
+                detailBtn.textContent = item.title || '未命名项目';
+                detailBtn.addEventListener('click', () => openProjectDetail(item));
+                heading.appendChild(detailBtn);
+            } else if (item.link) {
                 const titleLink = document.createElement('a');
                 titleLink.href = item.link;
                 titleLink.target = '_blank';
@@ -592,6 +734,13 @@
 
             const links = document.createElement('div');
             links.className = 'project-links';
+            if (hasDetail) {
+                const detailLink = document.createElement('button');
+                detailLink.type = 'button';
+                detailLink.textContent = '项目详情 →';
+                detailLink.addEventListener('click', () => openProjectDetail(item));
+                links.appendChild(detailLink);
+            }
             if (item.repo) links.appendChild(projectLinkEl('a', item.repo, '源码', ''));
             if (item.link) links.appendChild(projectLinkEl('a', item.link, '查看项目 →', ''));
             foot.appendChild(links);
@@ -634,6 +783,16 @@
         function renderPostCard(post) {
             const article = document.createElement('article');
             article.className = 'post home-post';
+            article.tabIndex = 0;
+            article.setAttribute('role', 'button');
+            article.setAttribute('aria-label', '阅读文章：' + (post.title || '未命名文章'));
+            article.addEventListener('click', () => openPostDetail(post));
+            article.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    openPostDetail(post);
+                }
+            });
             const date = document.createElement('time');
             date.dateTime = post.createdAt || '';
             date.textContent = post.createdAt ? new Date(post.createdAt).toLocaleDateString('zh-CN') : '';
@@ -643,6 +802,10 @@
             excerpt.textContent = excerptOf(post.content) || '（暂无摘要）';
             const meta = document.createElement('small');
             meta.textContent = '作者：' + (post.author || '匿名') + ' · ' + (post.createdAt ? new Date(post.createdAt).toLocaleString('zh-CN') : '');
+            const readHint = document.createElement('span');
+            readHint.className = 'read-hint';
+            readHint.textContent = ' 阅读全文 →';
+            meta.appendChild(readHint);
             article.append(date, title, excerpt, meta);
             return article;
         }
@@ -663,6 +826,145 @@
             } catch {
                 postsDiv.innerHTML = '<p class="empty-note">文章服务暂未连接，静态内容仍可正常浏览。</p>';
                 statusEl.textContent = '暂未连接到动态服务。';
+            }
+        }
+
+        // ===== 阅读弹窗：项目大观 / 博客全文 =====
+        const readerModal = document.getElementById('readerModal');
+        const readerBody = document.getElementById('readerBody');
+        const readerFoot = document.getElementById('readerFoot');
+        let readerSeq = 0;
+        let lastFocusedEl = null;
+
+        function isReaderOpen() {
+            return Boolean(readerModal && !readerModal.classList.contains('hidden'));
+        }
+
+        function fillMarkdown(container, markdown) {
+            container.replaceChildren();
+            const source = String(markdown || '').trim();
+            if (!source) {
+                const empty = document.createElement('p');
+                empty.className = 'reader-note';
+                empty.textContent = '（暂无正文）';
+                container.appendChild(empty);
+                return;
+            }
+            if (window.marked && typeof window.marked.parse === 'function' && window.DOMPurify) {
+                const raw = window.marked.parse(source);
+                container.innerHTML = window.DOMPurify.sanitize(raw, {
+                    USE_PROFILES: { html: true },
+                    ADD_DATA_URI_TAGS: ['img'],
+                    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel|data:image\/(?:png|jpe?g|gif|webp|svg\+xml)):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i
+                });
+                return;
+            }
+            const plain = document.createElement('div');
+            plain.style.whiteSpace = 'pre-wrap';
+            plain.textContent = source;
+            container.appendChild(plain);
+        }
+
+        function setReaderHeader({ kicker, title, meta = [], foot = [] }) {
+            document.getElementById('readerKicker').textContent = kicker || '';
+            document.getElementById('readerTitle').textContent = title || '';
+            const metaEl = document.getElementById('readerMeta');
+            metaEl.replaceChildren(...meta.filter(Boolean).map((text) => {
+                const span = document.createElement('span');
+                span.textContent = text;
+                return span;
+            }));
+            readerFoot.replaceChildren(...foot);
+        }
+
+        function readerLinkButton(href, text, primary = false) {
+            const a = document.createElement('a');
+            a.className = 'button ' + (primary ? 'primary' : 'ghost');
+            a.href = href;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.textContent = text;
+            return a;
+        }
+
+        function openReaderShell() {
+            if (!readerModal) return;
+            lastFocusedEl = document.activeElement;
+            readerModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            const panel = document.getElementById('readerPanel');
+            if (panel) panel.focus({ preventScroll: true });
+        }
+
+        function closeReader() {
+            if (!readerModal || !isReaderOpen()) return;
+            readerSeq += 1;
+            readerModal.classList.add('hidden');
+            document.body.style.overflow = '';
+            if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+                lastFocusedEl.focus({ preventScroll: true });
+            }
+        }
+
+        if (readerModal) {
+            readerModal.addEventListener('click', (event) => {
+                if (event.target === readerModal) closeReader();
+            });
+            const closeBtn = document.getElementById('readerClose');
+            if (closeBtn) closeBtn.addEventListener('click', closeReader);
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && isReaderOpen()) closeReader();
+            });
+        }
+
+        function openProjectDetail(item) {
+            if (!item) return;
+            readerSeq += 1;
+            const meta = [];
+            if (item.status) meta.push('状态：' + item.status);
+            if (item.year) meta.push('年份：' + item.year);
+            if (Array.isArray(item.tags) && item.tags.length) meta.push(item.tags.join(' · '));
+            const foot = [];
+            if (item.link) foot.push(readerLinkButton(item.link, '访问项目 ↗', true));
+            if (item.repo) foot.push(readerLinkButton(item.repo, '查看源码 ↗'));
+            setReaderHeader({ kicker: 'Project', title: item.title || '未命名项目', meta, foot });
+            fillMarkdown(readerBody, item.detail || item.summary || '');
+            openReaderShell();
+        }
+
+        async function openPostDetail(post) {
+            if (!post) return;
+            const seq = ++readerSeq;
+            const meta = [];
+            if (post.author) meta.push('作者：' + post.author);
+            if (post.createdAt) meta.push(new Date(post.createdAt).toLocaleString('zh-CN'));
+            setReaderHeader({ kicker: 'Blog', title: post.title || '未命名文章', meta });
+            readerBody.replaceChildren();
+            const loading = document.createElement('p');
+            loading.className = 'reader-loading';
+            loading.textContent = '正在加载全文……';
+            readerBody.appendChild(loading);
+            openReaderShell();
+            try {
+                await waitForBackend();
+                const full = await requestJson('/api/posts/' + encodeURIComponent(post.id));
+                if (seq !== readerSeq) return;
+                fillMarkdown(readerBody, full.content || post.content || '');
+                const fullMeta = [];
+                if (full.author) fullMeta.push('作者：' + full.author);
+                if (full.createdAt) fullMeta.push(new Date(full.createdAt).toLocaleString('zh-CN'));
+                document.getElementById('readerMeta').replaceChildren(...fullMeta.map((text) => {
+                    const span = document.createElement('span');
+                    span.textContent = text;
+                    return span;
+                }));
+            } catch (err) {
+                if (seq !== readerSeq) return;
+                fillMarkdown(readerBody, post.content || '');
+                const note = document.createElement('p');
+                note.className = 'reader-note';
+                note.textContent = '全文加载失败（' + (err.message || '网络异常') + '），以上为列表摘要，可关闭后稍后重试。';
+                readerBody.appendChild(note);
             }
         }
 

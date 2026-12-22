@@ -10,10 +10,18 @@
       "status": "已上线",
       "year": "2026",
       "summary": "个人主页、博客与留言树洞一体化的小站：支持注册登录、Markdown 发帖配图、留言与访问统计，静态前端托管在 GitHub Pages，动态接口部署在 Render。",
-      "tags": ["HTML", "CSS", "JavaScript", "Node.js", "Express", "PostgreSQL"],
+      "tags": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "Node.js",
+        "Express",
+        "PostgreSQL"
+      ],
       "link": "https://cclyyds666.github.io",
       "repo": "https://github.com/cclyyds666/cclyyds666.github.io",
-      "image": ""
+      "image": "",
+      "detail": "## 这是什么\n\n「陈同学的秘密花园」是我的个人站点，也是我练习前后端部署与完整上线流程的小作品。现在它同时承担三件事：首页展示项目与博客、留言树洞收集路过的话、隐藏入口保留带 AI 助手的完整主页。\n\n## 已实现的功能\n\n- **发帖与博客**：注册登录后可以使用 Markdown 发帖，图片在浏览器内压缩后嵌入正文；列表轻量展示，点开可阅读全文与配图。\n- **留言树洞**：访客可以留言，站长可删除不合适的留言。\n- **每日 AI 签与 AI 助手**：每天生成一句今日签并当日缓存；登录后可在完整主页和 AI 助手聊天。\n- **访问统计与主题**：记录全站累计访问，支持暗色模式。\n\n## 技术架构\n\n前端是纯静态 HTML / CSS / JavaScript，托管在 GitHub Pages；后端使用 Express 5 + PostgreSQL（Neon），部署在 Render；服务启动时自动执行幂等迁移。\n\n## 我学到了什么\n\n从页面、接口到部署排错，每一处都能自己动手改。也慢慢明白：稳定与安全（鉴权、输入校验、限流、XSS 防护）和功能同样重要。"
     },
     {
       "id": "site-api",
@@ -23,10 +31,16 @@
       "status": "运行中",
       "year": "2026",
       "summary": "站点背后的后端服务：Express 5 接口、JWT 鉴权、帖子与留言管理、访问统计，数据落在 Neon PostgreSQL，启动时自动执行幂等迁移。",
-      "tags": ["Express 5", "PostgreSQL", "JWT", "Render"],
+      "tags": [
+        "Express 5",
+        "PostgreSQL",
+        "JWT",
+        "Render"
+      ],
       "link": "https://cclyyds666-personal-site-h8kk.onrender.com/api/health",
       "repo": "https://github.com/cclyyds666/cclyyds666.github.io/tree/main/render-backend",
-      "image": ""
+      "image": "",
+      "detail": "## 它负责什么\n\n`personal-site-api` 是站点背后的后端服务，代码在仓库的 `render-backend/` 目录，为前端提供鉴权、帖子、留言、访问统计与 AI 代理接口。\n\n## 主要接口\n\n- **账号**：注册、登录、读取与修改个人资料；使用 JWT 鉴权，密码以 scrypt 加盐哈希保存。\n- **帖子**：列表返回轻量摘要，详情接口返回完整 Markdown 正文，支持创建与编辑。\n- **留言**：树洞列表、发布留言与站长删除。\n- **站点**：健康检查、访问上报与累计访问量，以及 AI 对话和每日签。\n\n## 稳定性与安全\n\n- 对注册、登录、留言、发帖等接口按 IP 限流。\n- 用 `ALLOWED_ORIGINS` 控制跨域白名单，密钥只放在服务端环境变量里。\n- 数据存在 Neon PostgreSQL，共 `users`、`posts`、`messages`、`visits` 四张表，启动时幂等建表和迁移。\n- GitHub Actions 定时调用 `/api/health` 缓解 Render 免费实例休眠；前端也会在冷启动时轮询唤醒并显示进度。\n\n## 测试\n\n使用 Vitest + Supertest 编写接口测试，覆盖鉴权、权限、发帖、留言、AI 缓存与入口页等内容。修改后在 `render-backend` 下执行 `npm test` 即可回归。"
     },
     {
       "id": "ai-assistant",
@@ -36,10 +50,15 @@
       "status": "已上线",
       "year": "2026",
       "summary": "登录后可以和站点里的 AI 助手聊聊，每天首页还会自动生成一句温柔的今日签；接口密钥只保存在服务端环境变量里。",
-      "tags": ["AI 接口", "服务端代理", "每日缓存"],
+      "tags": [
+        "AI 接口",
+        "服务端代理",
+        "每日缓存"
+      ],
       "link": "https://cclyyds666.github.io",
       "repo": "https://github.com/cclyyds666/cclyyds666.github.io/tree/main/render-backend/src",
-      "image": ""
+      "image": "",
+      "detail": "## AI 智能助手\n\n登录后的完整主页里可以使用 AI 智能助手，输入问题发送即可，也可以点「测试你好」快速体验。接口密钥只保存在服务端环境变量里，浏览器不会接触到密钥。\n\n## 每日 AI 签\n\n项目首页 Hero 区的「今日签」会在每天首次访问时自动生成一句温柔的话，并在当天缓存复用，减少重复调用模型；服务重启后会重新生成。\n\n## 实现方式\n\n- 后端通过 OpenAI 兼容协议转发到配置好的 AI 服务，默认使用轻量模型。\n- 提示词里会带上当前时间上下文，让回答更贴合当下的时间语境。\n- 前端只拿到整理后的回答，模型与密钥配置全部留在服务端。\n\n## 后续可以继续完善\n\n为聊天补充更严格的长度校验与请求限流，并评估接入更稳定的模型 SDK。"
     }
   ]
 }

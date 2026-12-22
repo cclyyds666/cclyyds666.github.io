@@ -250,3 +250,43 @@
 - `homee.html` 为原完整主页，页脚 `Ccl` 为隐藏入口
 - 新首页复用后端唤醒与访问统计逻辑
 - 测试 19 项通过
+
+---
+
+## 实施计划：项目大观与博客全文阅读（2026-12-23）
+
+### 问题
+
+首页项目卡片和文章卡片原本不可点击：只能看到摘要，无法阅读项目详细介绍或博客全文。
+
+### 方案
+
+1. **统一阅读弹窗**：在首页加入 `#readerModal`（复用 `st.css` 的 `.modal-overlay` / `.modal-content`），支持点击遮罩、关闭按钮、Esc 关闭。
+2. **项目大观**：`projects.json` 每个项目新增可选 `detail`（Markdown 正文）；填了之后卡片封面、标题、「项目详情 →」都会打开弹窗展示完整介绍与访问项目 / 源码链接；未填 `detail` 的项目保持原外链行为。
+3. **博客全文**：文章卡片整卡可点击（支持键盘 Enter / 空格），点击后按 `id` 请求 `GET /api/posts/:id` 获取完整 Markdown（含 base64 配图）渲染；失败时回退显示列表摘要并提示。
+4. **安全渲染**：引入与完整主页一致的 `marked@15.0.12`（SRI）与 `DOMPurify@3.2.6`（SRI），允许 `data:image` 用于帖子配图；CDN 不可用时降级为纯文本展示，不直接注入 HTML。
+
+### 涉及文件
+
+- `render-backend/public/index.html`
+- `render-backend/public/projects.json`
+- `render-backend/tests/api.test.js`（入口页断言补充 `readerModal`）
+- `README.md`
+- `docs/project-plan.md`、`render-backend/docs/project-plan.md`
+
+### 验证
+
+- `cd render-backend && npm test`
+- 本地 mock 环境下点击文章卡 / 项目卡可弹出并渲染正文、可关闭
+- 移动端与暗色模式下弹窗布局正常
+
+### 状态
+
+- [x] 已实现并测试
+
+### 结果摘要
+
+- 首页支持弹窗阅读项目详情与博客全文
+- `projects.json` 新增 `detail` 字段并填充 3 个项目
+- 新样式兼容暗色模式与移动端
+- 测试 19 项通过

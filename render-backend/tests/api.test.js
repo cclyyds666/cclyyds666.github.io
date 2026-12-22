@@ -168,6 +168,7 @@ describe('personal site API', () => {
 
     expect(res.status).toBe(200);
     expect(res.text).toContain('id="projectGrid"');
+    expect(res.text).toContain('id="readerModal"');
     expect(res.text).toContain('projects.json');
     expect(res.text).toContain('href="homee.html"');
   });
