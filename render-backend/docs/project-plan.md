@@ -230,6 +230,7 @@
 - `render-backend/public/index.html`
 - `render-backend/public/homee.html`
 - `render-backend/public/projects.json`（新增）
+- `render-backend/tests/api.test.js`（入口页断言更新）
 - `README.md`
 - `docs/project-plan.md`、`render-backend/docs/project-plan.md`
 
@@ -248,4 +249,4 @@
 - `index.html` 为项目博客首页，项目数据来自 `projects.json`
 - `homee.html` 为原完整主页，页脚 `Ccl` 为隐藏入口
 - 新首页复用后端唤醒与访问统计逻辑
-- 测试通过（见 `render-backend` 下 `npm test`）
+- 测试 19 项通过
