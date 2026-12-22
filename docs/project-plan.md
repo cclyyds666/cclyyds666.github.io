@@ -335,3 +335,51 @@
 - `/manage/` 后台无全站入口、noindex + robots 禁止收录，需站长登录（普通用户 403）
 - 支持新建 / 编辑 / 删除项目，字段校验与限流齐全
 - 测试 21 项通过；本地 mock 截图验证通过
+
+---
+
+## 实施计划：项目图集（照片上传 / 拼贴展示 / 沉浸灯箱）（2026-12-23）
+
+### 问题
+
+项目详情展开时只有文字，看不到项目截图或照片；需要能在 `/manage` 后台上传照片，并解决「照片较多时怎么展示」的问题（列表过长、加载慢、浏览跳转不便）。
+
+### 方案
+
+1. **照片存 PostgreSQL**：新增 `project_photos` 表（`project_id` 外键级联删除、`caption/alt/width/height/sort_order`、主图 `data` BYTEA + 缩略图 `thumb_data` BYTEA），避免 Render 临时磁盘丢失；上传前浏览器端压缩（主图长边 1600、质量 0.82 左右；缩略图长边 480），服务端只接受 jpeg/png/webp 并校验文件头与大小。
+   - 接口：公开 `GET /api/projects` 的每个项目带 `photos` 元数据（`id/caption/alt/width/height/sortOrder/url/thumbUrl`）；公开取图 `GET /api/projects/:id/photos/:photoId?size=thumb`，带 `Cache-Control: immutable`。
+   - 站长接口：`POST /api/admin/projects/:id/photos`（单张上传）、`PATCH .../photos/:photoId`（说明文字）、`DELETE .../photos/:photoId`、`PUT .../photos/order`（重排）、`POST /api/admin/projects/:id/cover`（把某张照片设为项目封面 / 取消封面）。
+   - 限制：每项目最多 36 张；主图解码后 ≤ 1.5MB、缩略图 ≤ 300KB；写接口限流；删除照片若正被用作封面则自动清空封面。
+2. **后台照片管理**：编辑区新增「项目图集」模块（新建项目保存后可用）。支持多选、拖拽文件、Ctrl+V 粘贴截图；顺序上传并显示进度；照片卡片支持拖动或 ↑↓ 调整顺序、编辑说明、设为封面、删除。
+3. **首页展示（照片很多时的处理）**：
+   - 详情弹窗内先展示「拼贴预览」：1 张单图、2 张并排、3 张一大两小、4 张 2×2、5 张及以上一大四小并在末格显示 `+N`；只加载缩略图，移动端自动收敛为最多 3 格（末格 `+N`）。下方显示「共 N 张 · 查看全部照片」。
+   - 点击任意照片进入**沉浸式灯箱**：大图 `contain`（用缩略图做模糊背景占位，大图加载完成后淡入）、说明文字、左右切换 + 键盘 ←/→ + 移动端左右滑动、底部横向缩略图胶片条（当前项自动滚动居中）、顶部计数与「网格」视图切换（照片多时可一屏总览跳转）、`Esc` 关闭；相邻大图预加载。
+   - 首页封面也支持用后台选的照片（`image` 为 `/api/...` 时前端自动拼 API 基址）。
+4. **兼容与降级**：后端未唤醒时首页仍回退 `projects.json`（无照片则只显示文字，不影响现有功能）。
+
+### 涉及文件
+
+- `render-backend/src/db/database.js`（`project_photos` 表与索引）
+- `render-backend/src/db/projects.js`（照片校验、data URL 解析、响应映射、封面路径校验）
+- `render-backend/src/app.js`（取图、上传、编辑、删除、排序、封面接口；列表带 photos 元数据）
+- `render-backend/public/manage/index.html`（图集管理 UI、压缩、上传、排序、封面）
+- `render-backend/public/index.html`（详情拼贴 + 灯箱 + 封面解析）
+- `render-backend/tests/api.test.js`（照片接口与权限测试）
+- `README.md`、`docs/project-plan.md`、`render-backend/docs/project-plan.md`
+
+### 验证
+
+- `cd render-backend && npm test`
+- headless 本地 mock 截图检查：后台图集管理、首页详情拼贴（少量/多张）、灯箱大图与网格视图、移动端
+- 推送 main 后 Render 自动迁移建表，Pages 部署新页面
+
+### 状态
+
+- [x] 已实现并测试
+
+### 结果摘要
+
+- 新增 `project_photos` 表与图集接口（公开取图 + 站长上传 / 说明 / 删除 / 排序 / 封面）；首页列表返回每个项目的照片元数据
+- 后台 `/manage` 新增图集管理：浏览器压缩与缩略图、多选 / 拖拽 / 粘贴上传、排序、说明、设为封面、删除；每项目上限 36 张
+- 首页项目详情：拼贴预览（1 / 2 / 3 / 4 / 5+ 张及移动端收敛 3 格 +N）；沉浸灯箱（模糊占位、切换、键盘 / 滑动、胶片条、网格总览）
+- 测试 22 项通过；本地 mock 截图验证灯箱、网格、移动端与管理台（亮 / 暗 / 移动端）

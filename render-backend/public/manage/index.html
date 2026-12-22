@@ -365,6 +365,181 @@
     .save-status { min-height: 20px; font-size: 13px; font-weight: 700; color: var(--teal-dark); }
     .save-status.error { color: var(--rose); }
 
+    /* ===== 项目图集 ===== */
+    .photo-section {
+      margin-top: 24px;
+      padding-top: 22px;
+      border-top: 1px dashed var(--line);
+    }
+    .photo-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .photo-head h3 { font-size: 17px; margin: 2px 0; }
+    .photo-count {
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--paper-strong);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .photo-drop {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 20px 16px;
+      border: 1.5px dashed rgba(15, 118, 110, 0.38);
+      border-radius: 18px;
+      background: rgba(15, 118, 110, 0.05);
+      text-align: center;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+    .photo-drop:hover,
+    .photo-drop:focus-visible,
+    .photo-drop.dragover {
+      border-color: var(--teal);
+      background: rgba(15, 118, 110, 0.11);
+    }
+    .photo-drop.dragover { transform: scale(1.005); }
+    .photo-drop.disabled { opacity: 0.55; cursor: not-allowed; border-style: solid; }
+    .photo-drop strong { font-size: 14px; color: var(--teal-dark); }
+    .photo-drop span { color: var(--muted); font-size: 12px; }
+    .photo-progress {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .photo-progress .bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15, 118, 110, 0.14);
+      overflow: hidden;
+    }
+    .photo-progress .bar i {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--teal), #2dd4bf);
+      transition: width 0.2s ease;
+    }
+    .photo-empty {
+      margin-top: 14px;
+      padding: 18px 14px;
+      border-radius: 16px;
+      background: rgba(127, 140, 155, 0.08);
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .photo-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--paper-strong);
+      overflow: hidden;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+    }
+    .photo-card[draggable="true"] { cursor: grab; }
+    .photo-card.dragging { opacity: 0.42; }
+    .photo-card.drag-over { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.18); transform: translateY(-2px); }
+    .photo-thumb {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      overflow: hidden;
+      background: rgba(15, 118, 110, 0.08);
+    }
+    .photo-thumb img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .photo-index,
+    .photo-cover-badge {
+      position: absolute;
+      top: 8px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1.5;
+    }
+    .photo-index {
+      left: 8px;
+      min-width: 22px;
+      color: #fff;
+      background: rgba(10, 18, 26, 0.66);
+      text-align: center;
+    }
+    .photo-cover-badge {
+      right: 8px;
+      color: #0f766e;
+      background: rgba(255, 255, 255, 0.94);
+    }
+    .photo-caption { padding: 8px 9px 2px; }
+    .photo-caption input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--field-bg);
+      font-size: 12px;
+      outline: none;
+    }
+    .photo-caption input:focus { border-color: var(--teal); }
+    .photo-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 7px 9px 10px;
+    }
+    .photo-actions button {
+      flex: 1 1 auto;
+      min-height: 28px;
+      padding: 3px 7px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .photo-actions button:hover:not(:disabled) { color: var(--ink); border-color: rgba(15, 118, 110, 0.45); }
+    .photo-actions button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .photo-actions button.star.active {
+      color: #b45309;
+      border-color: rgba(216, 155, 43, 0.55);
+      background: rgba(216, 155, 43, 0.14);
+    }
+    .photo-actions button.del { color: var(--rose); }
+    .photo-actions button.del:hover:not(:disabled) { border-color: rgba(217, 70, 111, 0.5); }
+
     /* ===== 提示条 ===== */
     .toast {
       position: fixed;
@@ -399,6 +574,8 @@
       .preview-card { width: 100%; height: 84px; }
       .form-actions { width: 100%; }
       .form-actions .btn { flex: 1; }
+      .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .photo-actions button { min-height: 32px; }
     }
   </style>
 </head>
@@ -549,6 +726,27 @@
             <p class="save-status" id="saveStatus" role="status"></p>
           </div>
         </form>
+
+        <section class="photo-section" id="photoSection" aria-labelledby="photoHeading">
+          <div class="photo-head">
+            <div>
+              <p class="kicker">Gallery</p>
+              <h3 id="photoHeading">项目图集</h3>
+              <p class="hint" id="photoHint">展示在首页项目详情里：自动压缩并生成缩略图，支持多选、拖拽，或直接 Ctrl+V 粘贴截图。</p>
+            </div>
+            <span class="photo-count" id="photoCount">0 / 36</span>
+          </div>
+          <div class="photo-drop" id="photoDrop" tabindex="0" role="button" aria-label="添加项目照片">
+            <strong>＋ 添加照片</strong>
+            <span>点击选择文件，可一次多选；也可以把图片拖到这里，或在本页直接 Ctrl+V 粘贴截图。</span>
+            <input type="file" id="photoInput" accept="image/*" multiple hidden>
+          </div>
+          <div class="photo-progress" id="photoProgress" hidden>
+            <span id="photoProgressText">准备中…</span>
+            <span class="bar"><i id="photoProgressBar"></i></span>
+          </div>
+          <div id="photoGridWrap"></div>
+        </section>
       </main>
     </section>
   </div>
@@ -560,6 +758,17 @@
     const TOKEN_KEY = 'token';
     const ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,39}$/;
     const ACCENTS = ['teal', 'rose', 'violet', 'gold'];
+    const MAX_PHOTOS = 36;
+    const WEBP_SUPPORTED = (() => {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1;
+        canvas.height = 1;
+        return canvas.toDataURL('image/webp', 0.8).startsWith('data:image/webp');
+      } catch {
+        return false;
+      }
+    })();
 
     let token = localStorage.getItem(TOKEN_KEY) || '';
     let projects = [];
@@ -567,6 +776,8 @@
     let creating = true;
     let currentUser = null;
     let toastTimer = null;
+    let uploadingPhotos = false;
+    let dragPhotoId = null;
 
     const $ = (id) => document.getElementById(id);
 
@@ -734,6 +945,7 @@
       $('saveStatus').textContent = '';
       $('saveStatus').classList.remove('error');
       updatePreview();
+      renderPhotoManager();
     }
 
     function readForm() {
@@ -785,6 +997,546 @@
       } else {
         startCreate();
       }
+    }
+
+    // ===== 项目图集 =====
+    function assetUrl(path) {
+      if (!path) return '';
+      return /^https?:/i.test(path) ? path : API_BASE_URL + path;
+    }
+
+    function currentProject() {
+      if (creating || !editingId) return null;
+      return projects.find((item) => item.id === editingId) || null;
+    }
+
+    function handleAuthFailure(error) {
+      if (error.status === 401) {
+        clearAuth();
+        showLogin('登录状态已失效，请重新登录。');
+        return true;
+      }
+      if (error.status === 403) {
+        showForbidden();
+        return true;
+      }
+      return false;
+    }
+
+    function renderPhotoManager() {
+      const project = currentProject();
+      const photos = project && Array.isArray(project.photos) ? project.photos : [];
+      const drop = $('photoDrop');
+      const gridWrap = $('photoGridWrap');
+      const hint = $('photoHint');
+
+      $('photoCount').textContent = `${photos.length} / ${MAX_PHOTOS}`;
+      const full = photos.length >= MAX_PHOTOS;
+      const disabled = !project || uploadingPhotos || full;
+      drop.classList.toggle('disabled', disabled);
+      drop.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+      hint.textContent = project
+        ? (full
+          ? `已达到 ${MAX_PHOTOS} 张上限，删除一些后才能继续添加；照片会自动压缩并生成缩略图。`
+          : '展示在首页项目详情里：自动压缩并生成缩略图，支持多选、拖拽，或直接 Ctrl+V 粘贴截图。')
+        : '先填写并保存项目，再回来添加项目照片。';
+
+      gridWrap.replaceChildren();
+      if (!photos.length) {
+        const empty = document.createElement('p');
+        empty.className = 'photo-empty';
+        empty.textContent = project
+          ? '还没有照片。上传后会在首页项目详情里以拼贴方式展示，点开还能进入沉浸灯箱浏览。'
+          : '保存项目后，这里就能上传展示照片了。';
+        gridWrap.appendChild(empty);
+        return;
+      }
+
+      const grid = document.createElement('div');
+      grid.className = 'photo-grid';
+      const isCover = (photo) => Boolean(project.image && project.image === photo.url);
+
+      photos.forEach((photo, index) => {
+        const card = document.createElement('div');
+        card.className = 'photo-card';
+        card.draggable = !uploadingPhotos;
+        card.dataset.photoId = String(photo.id);
+
+        const thumb = document.createElement('div');
+        thumb.className = 'photo-thumb';
+        const img = document.createElement('img');
+        img.src = assetUrl(photo.thumbUrl || photo.url);
+        img.alt = photo.alt || photo.caption || `项目照片 ${index + 1}`;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.draggable = false;
+        const indexBadge = document.createElement('span');
+        indexBadge.className = 'photo-index';
+        indexBadge.textContent = String(index + 1);
+        thumb.append(img, indexBadge);
+        if (isCover(photo)) {
+          const badge = document.createElement('span');
+          badge.className = 'photo-cover-badge';
+          badge.textContent = '当前封面';
+          thumb.appendChild(badge);
+        }
+
+        const captionWrap = document.createElement('div');
+        captionWrap.className = 'photo-caption';
+        const captionInput = document.createElement('input');
+        captionInput.type = 'text';
+        captionInput.maxLength = 120;
+        captionInput.placeholder = '图片说明（可选）';
+        captionInput.value = photo.caption || '';
+        captionInput.draggable = false;
+        captionInput.setAttribute('aria-label', `第 ${index + 1} 张照片的说明`);
+        captionInput.addEventListener('change', () => updatePhotoCaption(photo, captionInput.value));
+        captionInput.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            captionInput.blur();
+          }
+        });
+        captionWrap.appendChild(captionInput);
+
+        const actions = document.createElement('div');
+        actions.className = 'photo-actions';
+
+        const up = document.createElement('button');
+        up.type = 'button';
+        up.textContent = '↑';
+        up.title = '上移';
+        up.setAttribute('aria-label', '上移照片');
+        up.disabled = uploadingPhotos || index === 0;
+        up.addEventListener('click', () => movePhoto(index, index - 1));
+
+        const down = document.createElement('button');
+        down.type = 'button';
+        down.textContent = '↓';
+        down.title = '下移';
+        down.setAttribute('aria-label', '下移照片');
+        down.disabled = uploadingPhotos || index === photos.length - 1;
+        down.addEventListener('click', () => movePhoto(index, index + 1));
+
+        const star = document.createElement('button');
+        star.type = 'button';
+        star.className = 'star' + (isCover(photo) ? ' active' : '');
+        star.textContent = isCover(photo) ? '★ 封面' : '☆ 封面';
+        star.title = isCover(photo) ? '点击取消项目封面' : '设为项目封面';
+        star.disabled = uploadingPhotos;
+        star.addEventListener('click', () => togglePhotoCover(photo));
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'del';
+        del.textContent = '删除';
+        del.disabled = uploadingPhotos;
+        del.addEventListener('click', () => deletePhoto(photo, index));
+
+        actions.append(up, down, star, del);
+        card.append(thumb, captionWrap, actions);
+
+        card.addEventListener('dragstart', (event) => {
+          if (uploadingPhotos || (event.target.closest && event.target.closest('input, button'))) {
+            event.preventDefault();
+            return;
+          }
+          dragPhotoId = photo.id;
+          card.classList.add('dragging');
+          event.dataTransfer.effectAllowed = 'move';
+          try { event.dataTransfer.setData('text/plain', String(photo.id)); } catch { /* ignore */ }
+        });
+        card.addEventListener('dragend', () => {
+          dragPhotoId = null;
+          card.classList.remove('dragging');
+          grid.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+        });
+        card.addEventListener('dragover', (event) => {
+          if (dragPhotoId === null || dragPhotoId === photo.id || uploadingPhotos) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'move';
+          card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', (event) => {
+          if (dragPhotoId === null || uploadingPhotos) return;
+          event.preventDefault();
+          event.stopPropagation();
+          const sourceId = dragPhotoId;
+          const targetId = photo.id;
+          dragPhotoId = null;
+          grid.querySelectorAll('.drag-over').forEach((el) => el.classList.remove('drag-over'));
+          if (sourceId !== targetId) reorderPhotos(sourceId, targetId);
+        });
+
+        grid.appendChild(card);
+      });
+
+      gridWrap.appendChild(grid);
+    }
+
+    function applyPhotoOrder(nextPhotos) {
+      const project = currentProject();
+      if (!project) return;
+      const previous = (project.photos || []).slice();
+      project.photos = nextPhotos.map((photo, index) => ({ ...photo, sortOrder: index }));
+      renderPhotoManager();
+      return api(`/api/admin/projects/${encodeURIComponent(project.id)}/photos/order`, {
+        method: 'PUT',
+        body: JSON.stringify({ ids: nextPhotos.map((photo) => photo.id) })
+      }).then((data) => {
+        if (Array.isArray(data.items)) project.photos = data.items;
+        renderPhotoManager();
+        toast('照片顺序已更新');
+      }).catch((error) => {
+        project.photos = previous;
+        renderPhotoManager();
+        if (handleAuthFailure(error)) return;
+        toast(error.message || '排序保存失败');
+      });
+    }
+
+    function movePhoto(from, to) {
+      const project = currentProject();
+      if (!project || uploadingPhotos) return;
+      const photos = (project.photos || []).slice();
+      if (to < 0 || to >= photos.length || from === to) return;
+      const [moved] = photos.splice(from, 1);
+      photos.splice(to, 0, moved);
+      applyPhotoOrder(photos);
+    }
+
+    function reorderPhotos(sourceId, targetId) {
+      const project = currentProject();
+      if (!project || uploadingPhotos) return;
+      const photos = (project.photos || []).slice();
+      const from = photos.findIndex((photo) => photo.id === sourceId);
+      const to = photos.findIndex((photo) => photo.id === targetId);
+      if (from < 0 || to < 0 || from === to) return;
+      const [moved] = photos.splice(from, 1);
+      photos.splice(to, 0, moved);
+      applyPhotoOrder(photos);
+    }
+
+    async function updatePhotoCaption(photo, rawCaption) {
+      const project = currentProject();
+      if (!project) return;
+      const caption = String(rawCaption || '').trim();
+      if (caption === (photo.caption || '')) return;
+      const previous = photo.caption || '';
+      try {
+        const data = await api(
+          `/api/admin/projects/${encodeURIComponent(project.id)}/photos/${photo.id}`,
+          { method: 'PATCH', body: JSON.stringify({ caption }) }
+        );
+        Object.assign(photo, data.photo);
+        toast(caption ? '图片说明已保存' : '图片说明已清空');
+      } catch (error) {
+        photo.caption = previous;
+        if (handleAuthFailure(error)) return;
+        renderPhotoManager();
+        toast(error.message || '说明保存失败');
+      }
+    }
+
+    async function togglePhotoCover(photo) {
+      const project = currentProject();
+      if (!project || uploadingPhotos) return;
+      const removing = Boolean(project.image && project.image === photo.url);
+      try {
+        const data = await api(
+          `/api/admin/projects/${encodeURIComponent(project.id)}/cover`,
+          { method: 'POST', body: JSON.stringify({ photoId: removing ? null : photo.id }) }
+        );
+        project.image = data.item?.image || '';
+        $('fImage').value = project.image;
+        renderPhotoManager();
+        toast(removing ? '已取消项目封面' : '已设为项目封面，刷新首页生效');
+      } catch (error) {
+        if (handleAuthFailure(error)) return;
+        toast(error.message || '设置封面失败');
+      }
+    }
+
+    async function deletePhoto(photo, index) {
+      const project = currentProject();
+      if (!project || uploadingPhotos) return;
+      if (!window.confirm(`确定删除第 ${index + 1} 张照片吗？删除后无法恢复。`)) return;
+      try {
+        await api(
+          `/api/admin/projects/${encodeURIComponent(project.id)}/photos/${photo.id}`,
+          { method: 'DELETE' }
+        );
+        project.photos = (project.photos || []).filter((item) => item.id !== photo.id);
+        if (project.image && project.image === photo.url) {
+          project.image = '';
+          $('fImage').value = '';
+        }
+        renderPhotoManager();
+        toast('照片已删除');
+      } catch (error) {
+        if (handleAuthFailure(error)) return;
+        toast(error.message || '删除照片失败');
+      }
+    }
+
+    function estimateDataUrlBytes(dataUrl) {
+      const comma = dataUrl.indexOf(',');
+      return comma < 0 ? dataUrl.length : Math.ceil((dataUrl.length - comma - 1) * 3 / 4);
+    }
+
+    function decodeImageElement(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => resolve({ source: img, release: () => URL.revokeObjectURL(url) });
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('无法读取这张图片，格式可能不受支持。'));
+        };
+        img.src = url;
+      });
+    }
+
+    function decodeImageFile(file) {
+      if (window.createImageBitmap) {
+        return createImageBitmap(file, { imageOrientation: 'from-image' })
+          .then((bitmap) => ({ source: bitmap, release: () => { if (bitmap.close) bitmap.close(); } }))
+          .catch(() => decodeImageElement(file));
+      }
+      return decodeImageElement(file);
+    }
+
+    function renderScaled(source, maxSide, quality) {
+      const width = source.width || source.naturalWidth || 1;
+      const height = source.height || source.naturalHeight || 1;
+      const scale = Math.min(1, maxSide / Math.max(width, height));
+      const w = Math.max(1, Math.round(width * scale));
+      const h = Math.max(1, Math.round(height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (!WEBP_SUPPORTED) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(source, 0, 0, w, h);
+      const dataUrl = canvas.toDataURL(WEBP_SUPPORTED ? 'image/webp' : 'image/jpeg', quality);
+      return { dataUrl, width: w, height: h };
+    }
+
+    function compressPhoto(source) {
+      const mainAttempts = [
+        { side: 1600, quality: 0.82 },
+        { side: 1440, quality: 0.74 },
+        { side: 1280, quality: 0.68 },
+        { side: 1080, quality: 0.6 }
+      ];
+      let main = null;
+      for (const attempt of mainAttempts) {
+        main = renderScaled(source, attempt.side, attempt.quality);
+        if (estimateDataUrlBytes(main.dataUrl) <= 1_350_000) break;
+      }
+      const thumbAttempts = [
+        { side: 480, quality: 0.72 },
+        { side: 400, quality: 0.6 }
+      ];
+      let thumb = null;
+      for (const attempt of thumbAttempts) {
+        thumb = renderScaled(source, attempt.side, attempt.quality);
+        if (estimateDataUrlBytes(thumb.dataUrl) <= 260_000) break;
+      }
+      return { image: main.dataUrl, thumb: thumb.dataUrl, width: main.width, height: main.height };
+    }
+
+    async function handlePhotoFiles(fileList) {
+      const project = currentProject();
+      if (!project) {
+        toast('请先保存项目，再添加照片');
+        return;
+      }
+      if (uploadingPhotos) {
+        toast('正在处理照片，请稍候');
+        return;
+      }
+      const files = Array.from(fileList || []).filter(
+        (file) => file && typeof file.type === 'string' && file.type.startsWith('image/')
+      );
+      if (!files.length) {
+        toast('没有识别到图片文件');
+        return;
+      }
+
+      const currentPhotos = project.photos || [];
+      const remaining = MAX_PHOTOS - currentPhotos.length;
+      if (remaining <= 0) {
+        toast(`每个项目最多 ${MAX_PHOTOS} 张照片`);
+        return;
+      }
+      const selected = files.length > remaining ? files.slice(0, remaining) : files;
+      const skipped = files.length - selected.length;
+
+      uploadingPhotos = true;
+      renderPhotoManager();
+      const progress = $('photoProgress');
+      const progressText = $('photoProgressText');
+      const progressBar = $('photoProgressBar');
+      const setProgress = (percent, text) => {
+        progress.hidden = false;
+        progressBar.style.width = `${Math.min(100, Math.max(0, percent))}%`;
+        if (text) progressText.textContent = text;
+      };
+      setProgress(0, `准备处理 ${selected.length} 张照片…`);
+
+      let okCount = 0;
+      let authAborted = false;
+      const errors = [];
+      try {
+        for (let index = 0; index < selected.length; index += 1) {
+          const file = selected[index];
+          const label = file.name || `第 ${index + 1} 张`;
+          const span = 100 / selected.length;
+          const base = index * span;
+          let decoded = null;
+          setProgress(base + span * 0.1, `正在压缩 ${index + 1}/${selected.length}：${label}`);
+          try {
+            decoded = await decodeImageFile(file);
+            const payload = compressPhoto(decoded.source);
+            setProgress(base + span * 0.5, `正在上传 ${index + 1}/${selected.length}：${label}`);
+            const data = await api(
+              `/api/admin/projects/${encodeURIComponent(project.id)}/photos`,
+              { method: 'POST', body: JSON.stringify(payload) }
+            );
+            project.photos = [...(project.photos || []), data.photo];
+            okCount += 1;
+            renderPhotoManager();
+            setProgress(base + span * 0.95, `已上传 ${okCount}/${selected.length}`);
+          } catch (error) {
+            if (error.status === 401 || error.status === 403) {
+              authAborted = true;
+              handleAuthFailure(error);
+              return;
+            }
+            errors.push(`${label}：${error.message || '上传失败'}`);
+          } finally {
+            if (decoded && decoded.release) decoded.release();
+          }
+        }
+      } finally {
+        uploadingPhotos = false;
+        renderPhotoManager();
+        if (authAborted) {
+          progress.hidden = true;
+        } else {
+          setProgress(100, errors.length
+            ? `完成：成功 ${okCount} 张，失败 ${errors.length} 张`
+            : `已上传 ${okCount} 张照片`);
+          if (errors.length) {
+            toast(`${okCount ? `已上传 ${okCount} 张；` : ''}${errors[0]}`);
+          } else if (okCount) {
+            toast(`已添加 ${okCount} 张照片`);
+          }
+          if (skipped > 0) {
+            setTimeout(() => toast(`超出上限，已忽略 ${skipped} 张（每个项目最多 ${MAX_PHOTOS} 张）`), 2600);
+          }
+          setTimeout(() => { if (!uploadingPhotos) progress.hidden = true; }, 2400);
+        }
+      }
+    }
+
+    function initPhotoEvents() {
+      const drop = $('photoDrop');
+      const input = $('photoInput');
+
+      drop.addEventListener('click', () => {
+        const project = currentProject();
+        if (!project) {
+          toast('请先保存项目，再添加照片');
+          return;
+        }
+        if (uploadingPhotos) {
+          toast('正在处理照片，请稍候');
+          return;
+        }
+        if ((project.photos || []).length >= MAX_PHOTOS) {
+          toast(`每个项目最多 ${MAX_PHOTOS} 张照片`);
+          return;
+        }
+        input.click();
+      });
+      drop.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          drop.click();
+        }
+      });
+      input.addEventListener('change', () => {
+        const files = Array.from(input.files || []);
+        input.value = '';
+        if (files.length) handlePhotoFiles(files);
+      });
+      const hasFiles = (event) => Boolean(
+        event.dataTransfer
+        && Array.from(event.dataTransfer.types || []).includes('Files')
+      );
+      ['dragenter', 'dragover'].forEach((type) => {
+        drop.addEventListener(type, (event) => {
+          event.preventDefault();
+          if (!uploadingPhotos && currentProject()) drop.classList.add('dragover');
+        });
+      });
+      drop.addEventListener('dragleave', (event) => {
+        if (!drop.contains(event.relatedTarget)) drop.classList.remove('dragover');
+      });
+      drop.addEventListener('drop', (event) => {
+        event.preventDefault();
+        drop.classList.remove('dragover');
+        const files = Array.from(event.dataTransfer?.files || []);
+        if (files.length) handlePhotoFiles(files);
+      });
+
+      const wrap = $('photoGridWrap');
+      wrap.addEventListener('dragover', (event) => {
+        if (dragPhotoId !== null) return;
+        if (hasFiles(event)) event.preventDefault();
+      });
+      wrap.addEventListener('drop', (event) => {
+        if (dragPhotoId !== null) return;
+        const files = Array.from(event.dataTransfer?.files || []);
+        if (files.length) {
+          event.preventDefault();
+          handlePhotoFiles(files);
+        }
+      });
+
+      window.addEventListener('dragover', (event) => {
+        if (currentProject() && hasFiles(event)) event.preventDefault();
+      });
+      window.addEventListener('drop', (event) => {
+        if (currentProject() && hasFiles(event)) event.preventDefault();
+      });
+
+      document.addEventListener('paste', (event) => {
+        if ($('appView').hidden || uploadingPhotos || !currentProject()) return;
+        const target = event.target;
+        if (target && target.closest && target.closest('input, textarea, [contenteditable="true"]')) return;
+        const items = event.clipboardData?.items;
+        if (!items) return;
+        const files = [];
+        for (const item of items) {
+          if (item.kind === 'file' && item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) files.push(file);
+          }
+        }
+        if (files.length) {
+          event.preventDefault();
+          handlePhotoFiles(files);
+        }
+      });
     }
 
     // ===== 事件 =====
@@ -945,6 +1697,8 @@
     });
 
     // ===== 启动 =====
+    initPhotoEvents();
+
     (async function init() {
       applyTheme();
 

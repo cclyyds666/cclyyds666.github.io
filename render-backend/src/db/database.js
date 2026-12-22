@@ -126,6 +126,34 @@ export function createDatabase(connectionString) {
         );
       `);
 
+      // project_photos 表（项目图集，随项目级联删除）
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS project_photos (
+          id SERIAL PRIMARY KEY,
+          project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+          caption TEXT NOT NULL DEFAULT '',
+          alt TEXT NOT NULL DEFAULT '',
+          mime TEXT NOT NULL DEFAULT 'image/jpeg',
+          data BYTEA NOT NULL,
+          thumb_mime TEXT NOT NULL DEFAULT 'image/jpeg',
+          thumb_data BYTEA,
+          width INTEGER NOT NULL DEFAULT 0,
+          height INTEGER NOT NULL DEFAULT 0,
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+
+      await client.query(`
+        DO $$
+        BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_indexes WHERE indexname = 'idx_project_photos_project') THEN
+            CREATE INDEX idx_project_photos_project ON project_photos(project_id, sort_order, id);
+          END IF;
+        END;
+        $$;
+      `);
+
       await client.query(`
         DO $$
         BEGIN

@@ -5,9 +5,14 @@ import crypto from 'node:crypto';
 import { createToken, hashPassword, verifyPassword } from './auth.js';
 import { createDatabase } from './db/database.js';
 import {
+  MAX_PROJECT_PHOTOS,
   isValidProjectId,
   normalizeProjectId,
+  parsePhotoUpdatePayload,
+  parsePhotoUploadPayload,
   parseProjectPayload,
+  photoCoverPath,
+  photoResponse,
   projectResponse
 } from './db/projects.js';
 import { authRequired } from './middleware/authRequired.js';
@@ -384,11 +389,43 @@ export function createApp(options = {}) {
   });
 
   // ----- 项目列表（公开，首页展示用） -----
+  const PHOTO_META_COLUMNS = 'id, project_id, caption, alt, width, height, sort_order, created_at';
+
+  async function listProjectPhotos(projectId) {
+    const { rows } = await pool.query(
+      `SELECT ${PHOTO_META_COLUMNS} FROM project_photos WHERE project_id = $1 ORDER BY sort_order ASC, id ASC`,
+      [projectId]
+    );
+    return rows.map(photoResponse);
+  }
+
+  async function listAllProjectPhotos() {
+    const { rows } = await pool.query(
+      `SELECT ${PHOTO_META_COLUMNS} FROM project_photos ORDER BY project_id ASC, sort_order ASC, id ASC`
+    );
+    const grouped = new Map();
+    for (const row of rows) {
+      const list = grouped.get(row.project_id) || [];
+      list.push(photoResponse(row));
+      grouped.set(row.project_id, list);
+    }
+    return grouped;
+  }
+
   async function listProjects() {
     const { rows } = await pool.query(
       'SELECT * FROM projects ORDER BY sort_order ASC, created_at ASC, id ASC'
     );
-    return rows.map(projectResponse);
+    let photosByProject = new Map();
+    try {
+      photosByProject = await listAllProjectPhotos();
+    } catch {
+      // 照片表异常不影响项目列表本身
+    }
+    return rows.map((row) => ({
+      ...projectResponse(row),
+      photos: photosByProject.get(row.id) || []
+    }));
   }
 
   app.get('/api/projects', async (_req, res) => {
@@ -397,6 +434,33 @@ export function createApp(options = {}) {
       return res.json({ items, updatedAt: new Date().toISOString() });
     } catch {
       return res.status(503).json({ message: '项目列表暂时不可用。' });
+    }
+  });
+
+  // ----- 项目照片（公开读取，长缓存） -----
+  app.get('/api/projects/:id/photos/:photoId', async (req, res) => {
+    const projectId = normalizeProjectId(req.params.id);
+    if (!isValidProjectId(projectId) || !/^\d+$/.test(req.params.photoId)) {
+      return res.status(404).json({ message: '没有找到这张照片。' });
+    }
+    const photoId = Number(req.params.photoId);
+    const wantThumb = req.query.size === 'thumb' || req.query.size === 'thumbnail';
+    try {
+      const { rows } = await pool.query(
+        'SELECT mime, data, thumb_mime, thumb_data FROM project_photos WHERE id = $1 AND project_id = $2 LIMIT 1',
+        [photoId, projectId]
+      );
+      if (!rows.length) return res.status(404).json({ message: '没有找到这张照片。' });
+      const row = rows[0];
+      const useThumb = Boolean(wantThumb && row.thumb_data);
+      const body = Buffer.from(useThumb ? row.thumb_data : row.data);
+      if (!body.length) return res.status(404).json({ message: '没有找到这张照片。' });
+      res.set('Content-Type', useThumb ? (row.thumb_mime || 'image/jpeg') : (row.mime || 'image/jpeg'));
+      res.set('Cache-Control', 'public, max-age=31536000, immutable');
+      res.set('X-Content-Type-Options', 'nosniff');
+      return res.status(200).send(body);
+    } catch {
+      return res.status(503).json({ message: '照片暂时无法加载。' });
     }
   });
 
@@ -508,6 +572,192 @@ export function createApp(options = {}) {
       return res.status(204).end();
     } catch {
       return res.status(500).json({ message: '删除失败，请稍后重试。' });
+    }
+  });
+
+  // ----- 项目照片管理（仅站长） -----
+  app.post('/api/admin/projects/:id/photos', authRequired, adminRequired, async (req, res) => {
+    if (!rateLimitOrReject(req, res, 'admin-photo')) return;
+
+    const projectId = normalizeProjectId(req.params.id);
+    if (!isValidProjectId(projectId)) {
+      return res.status(404).json({ message: '没有找到这个项目，可能已被删除。' });
+    }
+
+    const parsed = parsePhotoUploadPayload(req.body || {});
+    if (parsed.error) return res.status(400).json({ message: parsed.error });
+    const v = parsed.value;
+
+    try {
+      const project = await pool.query('SELECT id FROM projects WHERE id = $1', [projectId]);
+      if (!project.rows.length) {
+        return res.status(404).json({ message: '没有找到这个项目，可能已被删除。' });
+      }
+
+      const countRes = await pool.query(
+        'SELECT COUNT(*)::int AS count FROM project_photos WHERE project_id = $1',
+        [projectId]
+      );
+      if ((countRes.rows[0]?.count || 0) >= MAX_PROJECT_PHOTOS) {
+        return res.status(400).json({
+          message: `每个项目最多上传 ${MAX_PROJECT_PHOTOS} 张照片，可先删除一些再添加。`
+        });
+      }
+
+      const orderRes = await pool.query(
+        'SELECT COALESCE(MAX(sort_order), -1)::int AS max FROM project_photos WHERE project_id = $1',
+        [projectId]
+      );
+      const sortOrder = (orderRes.rows[0]?.max ?? -1) + 1;
+
+      const { rows } = await pool.query(
+        `INSERT INTO project_photos
+           (project_id, caption, alt, mime, data, thumb_mime, thumb_data, width, height, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING ${PHOTO_META_COLUMNS}`,
+        [
+          projectId,
+          v.caption,
+          v.alt,
+          v.mime,
+          v.data,
+          v.thumbMime,
+          v.thumbData,
+          v.width,
+          v.height,
+          sortOrder
+        ]
+      );
+      return res.status(201).json({ photo: photoResponse(rows[0]) });
+    } catch {
+      return res.status(500).json({ message: '照片保存失败，请稍后重试。' });
+    }
+  });
+
+  app.put('/api/admin/projects/:id/photos/order', authRequired, adminRequired, async (req, res) => {
+    if (!rateLimitOrReject(req, res, 'admin-photo')) return;
+
+    const projectId = normalizeProjectId(req.params.id);
+    const rawIds = req.body?.ids;
+    if (!Array.isArray(rawIds) || rawIds.length === 0) {
+      return res.status(400).json({ message: '请提供需要排序的照片列表。' });
+    }
+    const ids = rawIds.map((value) => Number(value));
+    if (ids.some((id) => !Number.isInteger(id) || id <= 0) || new Set(ids).size !== ids.length) {
+      return res.status(400).json({ message: '照片排序列表格式不正确。' });
+    }
+
+    try {
+      const existing = await pool.query(
+        'SELECT id FROM project_photos WHERE project_id = $1',
+        [projectId]
+      );
+      const existingIds = existing.rows.map((row) => Number(row.id));
+      if (existingIds.length !== ids.length || !ids.every((id) => existingIds.includes(id))) {
+        return res.status(409).json({ message: '照片列表已发生变化，请刷新页面后重试。' });
+      }
+      for (let index = 0; index < ids.length; index += 1) {
+        await pool.query(
+          'UPDATE project_photos SET sort_order = $1 WHERE id = $2 AND project_id = $3',
+          [index, ids[index], projectId]
+        );
+      }
+      return res.json({ items: await listProjectPhotos(projectId) });
+    } catch {
+      return res.status(500).json({ message: '保存排序失败，请稍后重试。' });
+    }
+  });
+
+  app.patch('/api/admin/projects/:id/photos/:photoId', authRequired, adminRequired, async (req, res) => {
+    if (!rateLimitOrReject(req, res, 'admin-photo')) return;
+
+    const projectId = normalizeProjectId(req.params.id);
+    if (!/^\d+$/.test(req.params.photoId)) {
+      return res.status(404).json({ message: '没有找到这张照片。' });
+    }
+    const parsed = parsePhotoUpdatePayload(req.body || {});
+    if (parsed.error) return res.status(400).json({ message: parsed.error });
+    const v = parsed.value;
+
+    try {
+      const { rows } = await pool.query(
+        `UPDATE project_photos
+         SET caption = COALESCE($1, caption), alt = COALESCE($2, alt)
+         WHERE id = $3 AND project_id = $4
+         RETURNING ${PHOTO_META_COLUMNS}`,
+        [v.caption ?? null, v.alt ?? null, Number(req.params.photoId), projectId]
+      );
+      if (!rows.length) return res.status(404).json({ message: '没有找到这张照片，可能已被删除。' });
+      return res.json({ photo: photoResponse(rows[0]) });
+    } catch {
+      return res.status(500).json({ message: '保存照片说明失败，请稍后重试。' });
+    }
+  });
+
+  app.delete('/api/admin/projects/:id/photos/:photoId', authRequired, adminRequired, async (req, res) => {
+    if (!rateLimitOrReject(req, res, 'admin-photo')) return;
+
+    const projectId = normalizeProjectId(req.params.id);
+    if (!/^\d+$/.test(req.params.photoId)) {
+      return res.status(404).json({ message: '没有找到这张照片。' });
+    }
+    const photoId = Number(req.params.photoId);
+
+    try {
+      const { rows } = await pool.query(
+        'DELETE FROM project_photos WHERE id = $1 AND project_id = $2 RETURNING id',
+        [photoId, projectId]
+      );
+      if (!rows.length) return res.status(404).json({ message: '没有找到这张照片，可能已被删除。' });
+      await pool.query(
+        'UPDATE projects SET image = $1, updated_at = NOW() WHERE id = $2 AND image = $3',
+        ['', projectId, photoCoverPath(projectId, photoId)]
+      );
+      return res.status(204).end();
+    } catch {
+      return res.status(500).json({ message: '删除照片失败，请稍后重试。' });
+    }
+  });
+
+  app.post('/api/admin/projects/:id/cover', authRequired, adminRequired, async (req, res) => {
+    if (!rateLimitOrReject(req, res, 'admin-photo')) return;
+
+    const projectId = normalizeProjectId(req.params.id);
+    if (!isValidProjectId(projectId)) {
+      return res.status(404).json({ message: '没有找到这个项目，可能已被删除。' });
+    }
+    const rawPhotoId = req.body?.photoId;
+    let image = '';
+
+    try {
+      if (rawPhotoId !== null && rawPhotoId !== undefined && rawPhotoId !== '') {
+        const photoId = Number(rawPhotoId);
+        if (!Number.isInteger(photoId) || photoId <= 0) {
+          return res.status(400).json({ message: '照片编号不正确。' });
+        }
+        const photo = await pool.query(
+          'SELECT id FROM project_photos WHERE id = $1 AND project_id = $2',
+          [photoId, projectId]
+        );
+        if (!photo.rows.length) return res.status(404).json({ message: '没有找到这张照片。' });
+        image = photoCoverPath(projectId, photoId);
+      }
+
+      const { rows } = await pool.query(
+        'UPDATE projects SET image = $1, updated_at = NOW() WHERE id = $2 RETURNING *',
+        [image, projectId]
+      );
+      if (!rows.length) {
+        return res.status(404).json({ message: '没有找到这个项目，可能已被删除。' });
+      }
+      return res.json({
+        item: {
+          ...projectResponse(rows[0]),
+          photos: await listProjectPhotos(projectId)
+        }
+      });
+    } catch {
+      return res.status(500).json({ message: '设置封面失败，请稍后重试。' });
     }
   });
 

@@ -9,12 +9,24 @@ function createTestDb() {
     messages: [],
     visits: [],
     projects: [],
+    photos: [],
     nextUserId: 1,
     nextPostId: 1,
     nextMessageId: 1,
     nextVisitId: 1,
+    nextPhotoId: 1,
   };
   const copy = (value) => JSON.parse(JSON.stringify(value));
+  const photoMeta = (photo) => ({
+    id: photo.id,
+    project_id: photo.project_id,
+    caption: photo.caption,
+    alt: photo.alt,
+    width: photo.width,
+    height: photo.height,
+    sort_order: photo.sort_order,
+    created_at: photo.created_at,
+  });
   const withAuthor = (post) => ({
     ...post,
     author: state.users.find((user) => user.id === post.user_id)?.username,
@@ -169,7 +181,25 @@ function createTestDb() {
           state.projects.push(row);
           return { rows: [copy(row)] };
         }
+        if (text.startsWith('update projects set image = $1, updated_at = now() where id = $2 and image = $3')) {
+          const project = state.projects.find((item) => item.id === params[1] && item.image === params[2]);
+          if (project) {
+            project.image = params[0];
+            project.updated_at = new Date().toISOString();
+          }
+          return { rowCount: project ? 1 : 0 };
+        }
+        if (text.startsWith('update projects set image = $1, updated_at = now() where id = $2 returning *')) {
+          const project = state.projects.find((item) => item.id === params[1]);
+          if (!project) return { rows: [] };
+          project.image = params[0];
+          project.updated_at = new Date().toISOString();
+          return { rows: [copy(project)] };
+        }
         if (text.startsWith('update projects set')) {
+          if (text.startsWith('update projects set image = $1')) {
+            throw new Error(`Unhandled image update: ${sql}`);
+          }
           const row = state.projects.find((project) => project.id === params[13]);
           if (!row) return { rows: [] };
           const [title, glyph, accent, featured, status, year, summary, tags, link, repo, image, detail, sortOrder] = params;
@@ -194,7 +224,106 @@ function createTestDb() {
         if (text.startsWith('delete from projects where id')) {
           const before = state.projects.length;
           state.projects = state.projects.filter((project) => project.id !== params[0]);
+          state.photos = state.photos.filter((photo) => photo.project_id !== params[0]);
           return { rowCount: before - state.projects.length };
+        }
+        if (text.startsWith('select id from projects where id')) {
+          const project = state.projects.find((item) => item.id === params[0]);
+          return { rows: project ? [{ id: project.id }] : [] };
+        }
+        if (text.startsWith('select id, project_id, caption, alt, width, height, sort_order, created_at from project_photos')) {
+          if (text.includes('where project_id = $1')) {
+            const rows = state.photos
+              .filter((photo) => photo.project_id === params[0])
+              .sort((a, b) => (a.sort_order - b.sort_order) || (a.id - b.id))
+              .map(photoMeta);
+            return { rows: copy(rows) };
+          }
+          const rows = [...state.photos]
+            .sort((a, b) => a.project_id.localeCompare(b.project_id) || (a.sort_order - b.sort_order) || (a.id - b.id))
+            .map(photoMeta);
+          return { rows: copy(rows) };
+        }
+        if (text.startsWith('select mime, data, thumb_mime, thumb_data from project_photos where id = $1 and project_id = $2')) {
+          const photo = state.photos.find((item) => item.id === Number(params[0]) && item.project_id === params[1]);
+          return {
+            rows: photo
+              ? [{
+                  mime: photo.mime,
+                  data: Buffer.from(photo.data),
+                  thumb_mime: photo.thumb_mime,
+                  thumb_data: photo.thumb_data ? Buffer.from(photo.thumb_data) : null,
+                }]
+              : [],
+          };
+        }
+        if (text === 'select count(*)::int as count from project_photos where project_id = $1') {
+          return { rows: [{ count: state.photos.filter((photo) => photo.project_id === params[0]).length }] };
+        }
+        if (text.startsWith('select coalesce(max(sort_order), -1)::int as max from project_photos where project_id = $1')) {
+          const orders = state.photos.filter((photo) => photo.project_id === params[0]).map((photo) => photo.sort_order);
+          return { rows: [{ max: orders.length ? Math.max(...orders) : -1 }] };
+        }
+        if (text.startsWith('insert into project_photos')) {
+          const [projectId, caption, alt, mime, data, thumbMime, thumbData, width, height, sortOrder] = params;
+          const row = {
+            id: state.nextPhotoId++,
+            project_id: projectId,
+            caption,
+            alt,
+            mime,
+            data: Buffer.from(data),
+            thumb_mime: thumbMime,
+            thumb_data: thumbData ? Buffer.from(thumbData) : null,
+            width,
+            height,
+            sort_order: Number(sortOrder) || 0,
+            created_at: new Date().toISOString(),
+          };
+          state.photos.push(row);
+          return { rows: [photoMeta(row)] };
+        }
+        if (text.startsWith('select id from project_photos where project_id = $1')) {
+          return {
+            rows: state.photos.filter((photo) => photo.project_id === params[0]).map((photo) => ({ id: photo.id })),
+          };
+        }
+        if (text.startsWith('select id from project_photos where id = $1 and project_id = $2')) {
+          const photo = state.photos.find((item) => item.id === Number(params[0]) && item.project_id === params[1]);
+          return { rows: photo ? [{ id: photo.id }] : [] };
+        }
+        if (text.startsWith('update project_photos set sort_order = $1 where id = $2 and project_id = $3')) {
+          const photo = state.photos.find((item) => item.id === Number(params[1]) && item.project_id === params[2]);
+          if (photo) photo.sort_order = Number(params[0]);
+          return { rowCount: photo ? 1 : 0 };
+        }
+        if (text.startsWith('update project_photos set caption = coalesce($1, caption), alt = coalesce($2, alt) where id = $3 and project_id = $4')) {
+          const photo = state.photos.find((item) => item.id === Number(params[2]) && item.project_id === params[3]);
+          if (!photo) return { rows: [] };
+          if (params[0] !== null) photo.caption = params[0];
+          if (params[1] !== null) photo.alt = params[1];
+          return { rows: [photoMeta(photo)] };
+        }
+        if (text.startsWith('delete from project_photos where id = $1 and project_id = $2')) {
+          const before = state.photos.length;
+          state.photos = state.photos.filter((photo) => !(photo.id === Number(params[0]) && photo.project_id === params[1]));
+          const deleted = before - state.photos.length;
+          return { rows: deleted ? [{ id: Number(params[0]) }] : [], rowCount: deleted };
+        }
+        if (text.startsWith('update projects set image = $1, updated_at = now() where id = $2 and image = $3')) {
+          const project = state.projects.find((item) => item.id === params[1] && item.image === params[2]);
+          if (project) {
+            project.image = params[0];
+            project.updated_at = new Date().toISOString();
+          }
+          return { rowCount: project ? 1 : 0 };
+        }
+        if (text.startsWith('update projects set image = $1, updated_at = now() where id = $2 returning *')) {
+          const project = state.projects.find((item) => item.id === params[1]);
+          if (!project) return { rows: [] };
+          project.image = params[0];
+          project.updated_at = new Date().toISOString();
+          return { rows: [copy(project)] };
         }
 
         throw new Error(`Unsupported test query: ${sql}`);
@@ -236,6 +365,7 @@ describe('personal site API', () => {
     expect(res.status).toBe(200);
     expect(res.text).toContain('id="projectGrid"');
     expect(res.text).toContain('id="readerModal"');
+    expect(res.text).toContain('id="galleryModal"');
     expect(res.text).toContain('projects.json');
     expect(res.text).toContain('href="homee.html"');
   });
@@ -582,6 +712,8 @@ describe('personal site API', () => {
     expect(manage.status).toBe(200);
     expect(manage.text).toContain('noindex');
     expect(manage.text).toContain('id="loginForm"');
+    expect(manage.text).toContain('id="photoDrop"');
+    expect(manage.text).toContain('id="photoSection"');
 
     const home = await request(app).get('/');
     expect(home.text).not.toContain('/manage');
@@ -681,6 +813,147 @@ describe('personal site API', () => {
 
       const after = await request(app).get('/api/projects');
       expect(after.body.items).toHaveLength(0);
+    } finally {
+      if (originalAdmin === undefined) delete process.env.ADMIN_USERNAME;
+      else process.env.ADMIN_USERNAME = originalAdmin;
+    }
+  });
+
+  it('manages project photos with validation, ordering, cover and deletion', async () => {
+    const originalAdmin = process.env.ADMIN_USERNAME;
+    process.env.ADMIN_USERNAME = 'photo-admin';
+
+    const pngDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lK3Q6wAAAABJRU5ErkJggg==';
+
+    try {
+      const visitorToken = await createUserAndToken(app, 'photo-visitor');
+      const adminToken = await createUserAndToken(app, 'photo-admin');
+
+      const createdProject = await request(app)
+        .post('/api/admin/projects')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ id: 'gallery', title: '图集项目' });
+      expect(createdProject.status).toBe(201);
+
+      const denied = await request(app)
+        .post('/api/admin/projects/gallery/photos')
+        .set('Authorization', `Bearer ${visitorToken}`)
+        .send({ image: pngDataUrl });
+      expect(denied.status).toBe(403);
+
+      const noAuth = await request(app)
+        .post('/api/admin/projects/gallery/photos')
+        .send({ image: pngDataUrl });
+      expect(noAuth.status).toBe(401);
+
+      const badFormat = await request(app)
+        .post('/api/admin/projects/gallery/photos')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ image: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=' });
+      expect(badFormat.status).toBe(400);
+
+      const fakeImage = await request(app)
+        .post('/api/admin/projects/gallery/photos')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ image: 'data:image/png;base64,' + Buffer.from('definitely not a png').toString('base64') });
+      expect(fakeImage.status).toBe(400);
+
+      const first = await request(app)
+        .post('/api/admin/projects/gallery/photos')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          image: pngDataUrl,
+          thumb: pngDataUrl,
+          caption: '首页截图',
+          alt: '首页',
+          width: 1440,
+          height: 900,
+        });
+      expect(first.status).toBe(201);
+      const firstId = first.body.photo.id;
+      expect(first.body.photo.url).toBe(`/api/projects/gallery/photos/${firstId}`);
+      expect(first.body.photo.thumbUrl).toBe(`/api/projects/gallery/photos/${firstId}?size=thumb`);
+      expect(first.body.photo.caption).toBe('首页截图');
+
+      const second = await request(app)
+        .post('/api/admin/projects/gallery/photos')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ image: pngDataUrl, caption: '后台截图' });
+      expect(second.status).toBe(201);
+      const secondId = second.body.photo.id;
+
+      const listed = await request(app).get('/api/projects');
+      expect(listed.body.items[0].photos).toHaveLength(2);
+      expect(listed.body.items[0].photos.map((photo) => photo.caption)).toEqual(['首页截图', '后台截图']);
+
+      const photoRes = await request(app).get(first.body.photo.url);
+      expect(photoRes.status).toBe(200);
+      expect(photoRes.headers['content-type']).toContain('image/png');
+      expect(photoRes.headers['cache-control']).toContain('immutable');
+      expect(photoRes.body.length).toBeGreaterThan(20);
+
+      const thumbRes = await request(app).get(first.body.photo.thumbUrl);
+      expect(thumbRes.status).toBe(200);
+      expect(thumbRes.headers['content-type']).toContain('image/png');
+
+      const missingPhoto = await request(app).get('/api/projects/gallery/photos/9999');
+      expect(missingPhoto.status).toBe(404);
+
+      const renamed = await request(app)
+        .patch(`/api/admin/projects/gallery/photos/${secondId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ caption: '后台管理界面' });
+      expect(renamed.status).toBe(200);
+      expect(renamed.body.photo.caption).toBe('后台管理界面');
+
+      const reordered = await request(app)
+        .put('/api/admin/projects/gallery/photos/order')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ids: [secondId, firstId] });
+      expect(reordered.status).toBe(200);
+      expect(reordered.body.items.map((photo) => photo.id)).toEqual([secondId, firstId]);
+
+      const badOrder = await request(app)
+        .put('/api/admin/projects/gallery/photos/order')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ ids: [firstId] });
+      expect(badOrder.status).toBe(409);
+
+      const cover = await request(app)
+        .post('/api/admin/projects/gallery/cover')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ photoId: firstId });
+      expect(cover.status).toBe(200);
+      expect(cover.body.item.image).toBe(`/api/projects/gallery/photos/${firstId}`);
+
+      const savedWithCover = await request(app)
+        .put('/api/admin/projects/gallery')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ title: '图集项目', image: `/api/projects/gallery/photos/${firstId}` });
+      expect(savedWithCover.status).toBe(200);
+      expect(savedWithCover.body.item.image).toBe(`/api/projects/gallery/photos/${firstId}`);
+
+      const clearedCover = await request(app)
+        .post('/api/admin/projects/gallery/cover')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ photoId: null });
+      expect(clearedCover.status).toBe(200);
+      expect(clearedCover.body.item.image).toBe('');
+
+      await request(app)
+        .post('/api/admin/projects/gallery/cover')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ photoId: firstId });
+
+      const removed = await request(app)
+        .delete(`/api/admin/projects/gallery/photos/${firstId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(removed.status).toBe(204);
+
+      const after = await request(app).get('/api/projects');
+      expect(after.body.items[0].photos).toHaveLength(1);
+      expect(after.body.items[0].photos[0].id).toBe(secondId);
+      expect(after.body.items[0].image).toBe('');
     } finally {
       if (originalAdmin === undefined) delete process.env.ADMIN_USERNAME;
       else process.env.ADMIN_USERNAME = originalAdmin;

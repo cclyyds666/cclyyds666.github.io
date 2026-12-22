@@ -17,6 +17,7 @@
 
 - `render-backend/public/index.html` 是项目博客型首页，项目数据优先请求后端 `GET /api/projects`（存 `projects` 表，可在后台维护）；后端未唤醒或不可用时回退到本地 `render-backend/public/projects.json`。
 - `render-backend/public/projects.json` 同时作为首次启动的数据种子：`projects` 表为空时自动导入，字段：`id/title/glyph/accent/featured/status/year/summary/tags/link/repo/image/detail/sortOrder`；`detail` 为可选 Markdown 正文，填了之后点击项目卡片会弹出项目大观，未填则卡片直接跳外链。
+- 项目详情弹窗支持**图集拼贴**：1 张单图 / 2 张并排 / 3 张一大两小 / 4 张 2×2 / 5 张及以上一大四小并显示 `+N`（移动端收敛为最多 3 格）；只加载缩略图。点击任意照片进入**沉浸灯箱**：大图带模糊缩略图占位、说明文字、左右切换（键盘 ←/→、触屏滑动）、底部胶片条、网格总览与计数，`Esc` 关闭。
 - 原完整主页（AI 助手、登录注册、发帖）保留在 `render-backend/public/homee.html`；首页页脚版权文字里的 `Ccl` 是隐藏入口，点击即可进入。
 - 隐藏入口只是不显眼，GitHub Pages 为公开静态站，`homee.html` 仍可被直接访问。
 
@@ -25,7 +26,9 @@
 - 地址：`https://cclyyds666.github.io/manage`（本地 `http://localhost:3000/manage/`），全站所有页面都没有指向它的入口，并已用 `noindex` 与 `robots.txt` 禁止收录。
 - 进入后需要**登录站长账号**才能增删改项目；普通注册用户打开只会看到 403 提示。
 - 站长身份由 `ADMIN_USERNAME`（或逗号分隔的 `ADMIN_USERNAMES`）指定；两者都未配置时，默认**最早注册的账号**为站长。
-- 接口：公开 `GET /api/projects`；仅站长可用 `GET /api/admin/projects`、`POST /api/admin/projects`、`PUT /api/admin/projects/:id`、`DELETE /api/admin/projects/:id`（需 `Authorization: Bearer <token>`）。
+- 项目接口：公开 `GET /api/projects`；仅站长可用 `GET /api/admin/projects`、`POST /api/admin/projects`、`PUT /api/admin/projects/:id`、`DELETE /api/admin/projects/:id`（需 `Authorization: Bearer <token>`）。
+- 项目照片（图集）：存在 `project_photos` 表（随项目级联删除），每项目最多 36 张；主图解码后 ≤ 1.5MB、缩略图 ≤ 300KB，仅接受 JPG/PNG/WebP 并校验文件头。公开取图 `GET /api/projects/:id/photos/:photoId`（`?size=thumb` 取缩略图，`Cache-Control: immutable`）；站长接口 `POST /api/admin/projects/:id/photos`（单张上传）、`PATCH .../photos/:photoId`（说明文字）、`DELETE .../photos/:photoId`、`PUT .../photos/order`（重排）、`POST /api/admin/projects/:id/cover`（设为/取消项目封面；删除正用作封面的照片会自动清空封面）。
+- 后台「项目图集」模块：新建项目保存后可用；支持多选、拖拽文件、`Ctrl+V` 粘贴截图，浏览器端自动压缩（主图长边 1600 / 缩略图长边 480）并生成缩略图；卡片可拖拽或 ↑↓ 排序、编辑说明、设为封面、删除。
 - 后台修改后刷新首页即可看到最新项目；`projects.json` 无需再手动改（它只在数据库为空时做初始化种子与离线回退）。
 
 ## 本地开发

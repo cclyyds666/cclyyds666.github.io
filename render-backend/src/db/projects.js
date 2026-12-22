@@ -4,6 +4,16 @@ export const PROJECT_ACCENTS = ['teal', 'rose', 'violet', 'gold'];
 export const MAX_PROJECT_DETAIL_LENGTH = 30_000;
 export const MAX_PROJECT_TAGS = 12;
 
+export const MAX_PROJECT_PHOTOS = 36;
+export const MAX_PHOTO_BYTES = 1_500_000;
+export const MAX_PHOTO_THUMB_BYTES = 300_000;
+export const MAX_PHOTO_CAPTION_LENGTH = 120;
+export const MAX_PHOTO_ALT_LENGTH = 120;
+export const MAX_PHOTO_DIMENSION = 20_000;
+
+const PHOTO_DATA_URL_PATTERN = /^data:image\/([a-z0-9.+-]+);base64,([a-z0-9+/=]+)$/i;
+const ALLOWED_PHOTO_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+
 function cleanText(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -20,8 +30,136 @@ function isHttpUrl(value) {
 function isSafeImageRef(value) {
   if (!value) return true;
   if (isHttpUrl(value)) return true;
-  // 允许仓库内的相对路径，例如 image/cover.jpg
-  return /^[A-Za-z0-9_][A-Za-z0-9_\-./]*$/.test(value) && !value.includes('..');
+  if (value.length > 512) return false;
+  if (value.includes('..') || value.includes('\\') || value.includes('//')) return false;
+  // 允许仓库内的相对路径（如 image/cover.jpg）以及后台选用的站内照片（/api/projects/...）
+  return /^[A-Za-z0-9_/][A-Za-z0-9_\-./]*$/.test(value);
+}
+
+export function detectImageMime(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return '';
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return 'image/png';
+  if (
+    buffer.subarray(0, 4).toString('ascii') === 'RIFF'
+    && buffer.subarray(8, 12).toString('ascii') === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+  return '';
+}
+
+function decodePhotoDataUrl(value, maxBytes, label) {
+  if (typeof value !== 'string' || !value.trim()) {
+    return { error: `${label}不能为空。` };
+  }
+  const raw = value.trim().replace(/\s+/g, '');
+  // base64 编码后体积约为原始字节的 4/3，提前拦截超大内容
+  if (raw.length > Math.ceil(maxBytes * 1.4) + 64) {
+    return { error: `${label}太大了，请压缩后再上传（单张上限 ${Math.round(maxBytes / 1024)} KB）。` };
+  }
+  const match = PHOTO_DATA_URL_PATTERN.exec(raw);
+  if (!match) {
+    return { error: `${label}格式不正确，仅支持 JPG / PNG / WebP 图片。` };
+  }
+  const buffer = Buffer.from(match[2], 'base64');
+  if (!buffer.length) return { error: `${label}内容为空。` };
+  if (buffer.length > maxBytes) {
+    return { error: `${label}太大了，请压缩后再上传（单张上限 ${Math.round(maxBytes / 1024)} KB）。` };
+  }
+  const mime = detectImageMime(buffer);
+  if (!ALLOWED_PHOTO_MIMES.includes(mime)) {
+    return { error: `${label}不是有效的 JPG / PNG / WebP 图片。` };
+  }
+  return { value: { mime, buffer } };
+}
+
+/**
+ * 校验并整理后台上传的项目照片（支持主图 + 可选缩略图）。
+ * @returns {{ error: string } | { value: object }}
+ */
+export function parsePhotoUploadPayload(body = {}) {
+  const main = decodePhotoDataUrl(body.image, MAX_PHOTO_BYTES, '照片');
+  if (main.error) return { error: main.error };
+
+  let thumb = { value: null };
+  if (body.thumb !== undefined && body.thumb !== null && String(body.thumb).trim() !== '') {
+    thumb = decodePhotoDataUrl(body.thumb, MAX_PHOTO_THUMB_BYTES, '缩略图');
+    if (thumb.error) return { error: thumb.error };
+  }
+
+  const caption = cleanText(body.caption);
+  if (caption.length > MAX_PHOTO_CAPTION_LENGTH) {
+    return { error: `照片说明最多 ${MAX_PHOTO_CAPTION_LENGTH} 个字符。` };
+  }
+
+  const alt = cleanText(body.alt);
+  if (alt.length > MAX_PHOTO_ALT_LENGTH) {
+    return { error: `照片替代文字最多 ${MAX_PHOTO_ALT_LENGTH} 个字符。` };
+  }
+
+  const toDimension = (value) => {
+    const num = Number(value);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return Math.min(Math.trunc(num), MAX_PHOTO_DIMENSION);
+  };
+
+  return {
+    value: {
+      caption,
+      alt,
+      mime: main.value.mime,
+      data: main.value.buffer,
+      thumbMime: thumb.value ? thumb.value.mime : main.value.mime,
+      thumbData: thumb.value ? thumb.value.buffer : null,
+      width: toDimension(body.width),
+      height: toDimension(body.height)
+    }
+  };
+}
+
+/**
+ * 校验照片说明更新（PATCH），允许只提交部分字段。
+ */
+export function parsePhotoUpdatePayload(body = {}) {
+  const value = {};
+  if (body.caption !== undefined) {
+    const caption = cleanText(body.caption);
+    if (caption.length > MAX_PHOTO_CAPTION_LENGTH) {
+      return { error: `照片说明最多 ${MAX_PHOTO_CAPTION_LENGTH} 个字符。` };
+    }
+    value.caption = caption;
+  }
+  if (body.alt !== undefined) {
+    const alt = cleanText(body.alt);
+    if (alt.length > MAX_PHOTO_ALT_LENGTH) {
+      return { error: `照片替代文字最多 ${MAX_PHOTO_ALT_LENGTH} 个字符。` };
+    }
+    value.alt = alt;
+  }
+  if (value.caption === undefined && value.alt === undefined) {
+    return { error: '没有需要修改的内容。' };
+  }
+  return { value };
+}
+
+export function photoCoverPath(projectId, photoId) {
+  return `/api/projects/${encodeURIComponent(projectId)}/photos/${photoId}`;
+}
+
+export function photoResponse(row) {
+  const base = photoCoverPath(row.project_id, row.id);
+  return {
+    id: row.id,
+    caption: row.caption || '',
+    alt: row.alt || '',
+    width: Number.isFinite(Number(row.width)) ? Number(row.width) : 0,
+    height: Number.isFinite(Number(row.height)) ? Number(row.height) : 0,
+    sortOrder: Number.isFinite(Number(row.sort_order)) ? Number(row.sort_order) : 0,
+    url: base,
+    thumbUrl: `${base}?size=thumb`,
+    createdAt: row.created_at || null
+  };
 }
 
 export function normalizeProjectId(value) {
