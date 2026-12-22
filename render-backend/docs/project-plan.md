@@ -290,3 +290,48 @@
 - `projects.json` 新增 `detail` 字段并填充 3 个项目
 - 新样式兼容暗色模式与移动端
 - 测试 19 项通过
+
+---
+
+## 实施计划：项目管理后台 /manage + 项目数据入库（2026-12-23）
+
+### 问题
+
+修改首页项目信息不能总靠改 `projects.json` / 代码；希望在站内维护，但后台入口不能出现在任何公开页面上，且必须登录站长账号才能操作。
+
+### 方案
+
+1. **项目数据入库**：新增 `projects` 表（`id/title/glyph/accent/featured/status/year/summary/tags/link/repo/image/detail/sort_order`）；服务启动迁移后，若表为空则用 `public/projects.json` 一次性导入种子数据。
+2. **公开接口**：`GET /api/projects` 返回项目列表；首页优先请求该接口（2.5s 超时），失败时回退静态 `projects.json`，后端唤醒成功后再自动刷新一次。
+3. **站长鉴权**：`ADMIN_USERNAME` / `ADMIN_USERNAMES`（逗号分隔）；均未配置时默认最早注册账号为站长。新增管理接口 `GET/POST /api/admin/projects`、`PUT/DELETE /api/admin/projects/:id`，未登录 401、非站长 403；同时把删除留言的站长判断统一为同一函数。
+4. **隐藏后台页面**：`render-backend/public/manage/index.html`，全站无入口链接、`noindex`、`robots.txt` 禁止收录；登录后进入项目管理台，支持项目列表、新建、编辑、删除与实时预览；普通用户显示 403 提示。
+5. **校验**：项目标识 slug、标题长度、链接仅 http(s)、封面图仅 http(s) 或站内相对路径、标签数量与长度、详情 Markdown 长度上限；项目保存/删除接口纳入限流。
+
+### 涉及文件
+
+- `render-backend/src/db/database.js`（projects 表）
+- `render-backend/src/db/projects.js`（新增：校验、响应映射、种子导入）
+- `render-backend/src/app.js`（项目接口、管理鉴权、CORS 增加 PUT）
+- `render-backend/src/server.js`（启动时导入种子）
+- `render-backend/public/manage/index.html`（新增后台页）
+- `render-backend/public/robots.txt`（新增）
+- `render-backend/public/index.html`（改为优先读 `/api/projects`，回退 `projects.json`）
+- `render-backend/tests/api.test.js`
+- `README.md`、`docs/project-plan.md`、`render-backend/docs/project-plan.md`
+
+### 验证
+
+- `cd render-backend && npm test`（项目 CRUD、权限、入口隐藏）
+- headless 本地 mock 检查登录页、管理台（亮色 / 暗色 / 移动端）与首页 API 数据渲染
+- 推送 main 后 Render 自动迁移建表并导入种子，Pages 部署新后台页
+
+### 状态
+
+- [x] 已实现并测试
+
+### 结果摘要
+
+- 项目数据存 PostgreSQL `projects` 表，首页经 `GET /api/projects` 读取，静态 `projects.json` 保留为种子与离线回退
+- `/manage/` 后台无全站入口、noindex + robots 禁止收录，需站长登录（普通用户 403）
+- 支持新建 / 编辑 / 删除项目，字段校验与限流齐全
+- 测试 21 项通过；本地 mock 截图验证通过

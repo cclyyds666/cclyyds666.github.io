@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>站点管理</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink: #1c2430;
+      --muted: #687386;
+      --paper: rgba(255, 255, 255, 0.9);
+      --paper-strong: #ffffff;
+      --line: rgba(28, 36, 48, 0.12);
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --rose: #d9466f;
+      --gold: #d89b2b;
+      --violet: #6d5dfc;
+      --soft-shadow: 0 14px 34px rgba(19, 33, 58, 0.1);
+      --shadow: 0 24px 70px rgba(19, 33, 58, 0.16);
+      --radius: 24px;
+      --field-bg: #ffffff;
+    }
+
+    body {
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      line-height: 1.65;
+      background:
+        radial-gradient(circle at top left, rgba(217, 70, 111, 0.2), transparent 34rem),
+        radial-gradient(circle at 88% 18%, rgba(15, 118, 110, 0.2), transparent 28rem),
+        linear-gradient(180deg, #fff7f9, #eef8f6);
+    }
+
+    [data-theme="dark"] {
+      --ink: #e6edf4;
+      --muted: #9fb0c3;
+      --paper: rgba(20, 28, 38, 0.92);
+      --paper-strong: #16202b;
+      --line: rgba(255, 255, 255, 0.12);
+      --teal: #2dd4bf;
+      --teal-dark: #5eead4;
+      --soft-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+      --field-bg: #0f1822;
+    }
+
+    [data-theme="dark"] body {
+      background:
+        radial-gradient(circle at top left, rgba(217, 70, 111, 0.14), transparent 34rem),
+        radial-gradient(circle at 88% 18%, rgba(15, 118, 110, 0.2), transparent 28rem),
+        linear-gradient(180deg, #0b121a, #0f1a22);
+    }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    /* ===== 顶栏 ===== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--teal), #14b8a6 55%, var(--violet));
+      color: #fff;
+      font-size: 22px;
+      font-weight: 800;
+      box-shadow: var(--soft-shadow);
+    }
+    .brand h1 { font-size: 22px; letter-spacing: 0.01em; }
+    .brand p { color: var(--muted); font-size: 13px; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .server-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .server-pill::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+    .server-pill.ok::before { background: #16a34a; }
+    .server-pill.off::before { background: var(--rose); }
+
+    /* ===== 面板 ===== */
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--paper);
+      box-shadow: var(--soft-shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    .kicker {
+      color: var(--teal-dark);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .hint { color: var(--muted); font-size: 13px; }
+
+    /* ===== 登录 / 403 ===== */
+    .auth-panel {
+      max-width: 440px;
+      margin: 6vh auto 0;
+      padding: 34px 32px;
+      box-shadow: var(--shadow);
+    }
+    .auth-panel h2 { font-size: 24px; margin-bottom: 6px; }
+    .auth-panel .hint { margin-bottom: 20px; }
+    .auth-panel .field { margin-bottom: 14px; }
+    .auth-panel .btn { width: 100%; }
+    .form-error {
+      min-height: 22px;
+      margin: 2px 0 10px;
+      color: var(--rose);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* ===== 表单 ===== */
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field > span {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .field small { color: var(--muted); font-weight: 500; font-size: 11px; }
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--field-bg);
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .field textarea { resize: vertical; min-height: 84px; line-height: 1.7; }
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+    .field input:disabled { color: var(--muted); background: rgba(127, 140, 155, 0.1); cursor: not-allowed; }
+    .check-field {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 13px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--field-bg);
+      align-self: end;
+    }
+    .check-field input { width: 17px; height: 17px; accent-color: var(--teal); }
+    .check-field span { font-size: 13px; font-weight: 700; }
+
+    /* ===== 按钮 ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 18px;
+      border: 1px solid transparent;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--teal), #14b8a6);
+      color: #fff;
+      box-shadow: 0 10px 22px rgba(15, 118, 110, 0.26);
+    }
+    .btn.ghost { border-color: var(--line); background: var(--paper-strong); color: var(--ink); }
+    .btn.danger { color: var(--rose); border-color: rgba(217, 70, 111, 0.35); background: transparent; }
+    .btn.small { min-height: 32px; padding: 5px 12px; font-size: 12px; }
+
+    /* ===== 工作区 ===== */
+    .workspace {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .side { padding: 16px; position: sticky; top: 18px; }
+    .side-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .side-head em {
+      display: inline-grid;
+      place-items: center;
+      min-width: 22px;
+      height: 22px;
+      margin-left: 4px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(15, 118, 110, 0.12);
+      color: var(--teal-dark);
+      font-size: 11px;
+      font-style: normal;
+    }
+    .project-list { display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 220px); overflow-y: auto; padding-right: 2px; }
+    .project-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--paper-strong);
+      text-align: left;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    }
+    .project-item:hover { transform: translateY(-1px); box-shadow: var(--soft-shadow); }
+    .project-item.active { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12); }
+    .glyph-chip {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .project-item-main { min-width: 0; flex: 1; }
+    .project-item-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .project-item-meta {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .empty { padding: 18px 8px; color: var(--muted); font-size: 13px; text-align: center; }
+
+    /* ===== 配色 ===== */
+    .accent-teal { background: linear-gradient(135deg, #0f766e, #2dd4bf); }
+    .accent-rose { background: linear-gradient(135deg, #be123c, #fb7185); }
+    .accent-violet { background: linear-gradient(135deg, #5b21b6, #a78bfa); }
+    .accent-gold { background: linear-gradient(135deg, #b45309, #fbbf24); }
+
+    /* ===== 编辑区 ===== */
+    .editor { padding: 24px 26px 26px; }
+    .editor-head {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px dashed var(--line);
+    }
+    .editor-head h2 { font-size: 21px; line-height: 1.35; }
+    .preview-card {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      flex: 0 0 auto;
+      width: 148px;
+      height: 92px;
+      padding: 12px;
+      border-radius: 18px;
+      color: #fff;
+      overflow: hidden;
+      box-shadow: var(--soft-shadow);
+    }
+    .preview-glyph {
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      max-width: 100%;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .preview-status {
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      color: #1c2430;
+      font-size: 10px;
+      font-weight: 800;
+      max-width: 82px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    #projectForm { display: flex; flex-direction: column; gap: 15px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+    .form-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px dashed var(--line);
+    }
+    .form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .save-status { min-height: 20px; font-size: 13px; font-weight: 700; color: var(--teal-dark); }
+    .save-status.error { color: var(--rose); }
+
+    /* ===== 提示条 ===== */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      z-index: 20;
+      transform: translateX(-50%) translateY(8px);
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: #132b2a;
+      color: #f0fdfa;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 860px) {
+      .workspace { grid-template-columns: 1fr; }
+      .side { position: static; }
+      .project-list { max-height: 260px; }
+      .grid { grid-template-columns: 1fr; }
+      .editor { padding: 20px 16px 22px; }
+      .auth-panel { padding: 28px 22px; }
+    }
+    @media (max-width: 520px) {
+      .editor-head { flex-direction: column; align-items: flex-start; }
+      .preview-card { width: 100%; height: 84px; }
+      .form-actions { width: 100%; }
+      .form-actions .btn { flex: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">管</span>
+        <div>
+          <h1>站点管理</h1>
+          <p>维护首页展示的项目资料，保存后首页自动更新</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="server-pill" id="serverPill">连接中…</span>
+        <button class="btn ghost" id="logoutBtn" type="button" hidden>退出登录</button>
+      </div>
+    </header>
+
+    <!-- 登录 -->
+    <section class="panel auth-panel" id="loginView">
+      <p class="kicker">Members only</p>
+      <h2>站长登录</h2>
+      <p class="hint">只有站长账号可以进入这里管理项目。</p>
+      <form id="loginForm" autocomplete="on">
+        <label class="field">
+          <span>用户名</span>
+          <input id="loginUsername" name="username" autocomplete="username" required>
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+        </label>
+        <p class="form-error" id="loginError" role="alert"></p>
+        <button class="btn primary" type="submit" id="loginSubmit">登录</button>
+      </form>
+    </section>
+
+    <!-- 非站长 -->
+    <section class="panel auth-panel" id="forbiddenView" hidden>
+      <p class="kicker">403</p>
+      <h2>当前账号不是站长</h2>
+      <p class="hint" id="forbiddenText">这个账号可以正常使用站点，但没有管理项目的权限。</p>
+      <button class="btn ghost" id="switchAccountBtn" type="button">退出并换号登录</button>
+    </section>
+
+    <!-- 管理台 -->
+    <section class="workspace" id="appView" hidden>
+      <aside class="panel side">
+        <div class="side-head">
+          <span>项目列表<em id="projectCount">0</em></span>
+          <button class="btn small primary" id="newProjectBtn" type="button">＋ 新建</button>
+        </div>
+        <div class="project-list" id="projectList"></div>
+      </aside>
+
+      <main class="panel editor">
+        <div class="editor-head">
+          <div class="preview-card accent-teal" id="accentPreview">
+            <span class="preview-glyph" id="previewGlyph">新</span>
+            <span class="preview-status" id="previewStatus">草稿</span>
+          </div>
+          <div>
+            <p class="kicker" id="editorMode">新建项目</p>
+            <h2 id="editorTitle">新项目</h2>
+            <p class="hint">修改后点击「保存项目」，刷新首页即可看到更新。</p>
+          </div>
+        </div>
+
+        <form id="projectForm">
+          <div class="grid">
+            <label class="field">
+              <span>项目标识（id）<small>小写字母、数字、连字符</small></span>
+              <input id="fId" maxlength="40" placeholder="如 my-project" required>
+            </label>
+            <label class="field">
+              <span>项目名称</span>
+              <input id="fTitle" maxlength="80" placeholder="展示在卡片上的标题" required>
+            </label>
+            <label class="field">
+              <span>封面大字<small>没配图时显示</small></span>
+              <input id="fGlyph" maxlength="6" placeholder="如 园 / API">
+            </label>
+            <label class="field">
+              <span>主题色</span>
+              <select id="fAccent">
+                <option value="teal">青绿 teal</option>
+                <option value="rose">玫红 rose</option>
+                <option value="violet">紫罗兰 violet</option>
+                <option value="gold">暖金 gold</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>状态</span>
+              <input id="fStatus" maxlength="24" placeholder="如 已上线 / 运行中">
+            </label>
+            <label class="field">
+              <span>年份</span>
+              <input id="fYear" maxlength="12" placeholder="如 2026">
+            </label>
+            <label class="field">
+              <span>排序<small>越小越靠前</small></span>
+              <input id="fSortOrder" type="number" min="0" max="9999" value="0">
+            </label>
+            <label class="field check-field">
+              <input type="checkbox" id="fFeatured">
+              <span>设为精选（占满整行大卡片）</span>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>一句话简介</span>
+            <textarea id="fSummary" rows="3" maxlength="600" placeholder="卡片上展示的简短介绍"></textarea>
+          </label>
+
+          <label class="field">
+            <span>技术栈标签<small>用逗号分隔</small></span>
+            <input id="fTags" placeholder="Node.js, Express, PostgreSQL">
+          </label>
+
+          <div class="grid">
+            <label class="field">
+              <span>项目链接</span>
+              <input id="fLink" placeholder="https://...">
+            </label>
+            <label class="field">
+              <span>源码链接</span>
+              <input id="fRepo" placeholder="https://github.com/...">
+            </label>
+          </div>
+
+          <label class="field">
+            <span>封面图<small>可选，http(s) 地址或站内路径如 image/cover.jpg</small></span>
+            <input id="fImage" placeholder="留空则用大字封面">
+          </label>
+
+          <label class="field">
+            <span>详细介绍<small>支持 Markdown，会显示在「项目详情」弹窗里</small></span>
+            <textarea id="fDetail" rows="13" placeholder="## 这是什么&#10;&#10;写点项目的故事……"></textarea>
+          </label>
+
+          <div class="form-foot">
+            <div class="form-actions">
+              <button class="btn primary" type="submit" id="saveBtn">保存项目</button>
+              <button class="btn danger" type="button" id="deleteBtn" hidden>删除项目</button>
+              <button class="btn ghost" type="button" id="resetBtn">重置</button>
+            </div>
+            <p class="save-status" id="saveStatus" role="status"></p>
+          </div>
+        </form>
+      </main>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script>
+    const API_BASE_URL = window.SITE_API_BASE_URL || 'https://cclyyds666-personal-site-h8kk.onrender.com';
+    const TOKEN_KEY = 'token';
+    const ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,39}$/;
+    const ACCENTS = ['teal', 'rose', 'violet', 'gold'];
+
+    let token = localStorage.getItem(TOKEN_KEY) || '';
+    let projects = [];
+    let editingId = null;
+    let creating = true;
+    let currentUser = null;
+    let toastTimer = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function applyTheme() {
+      if (localStorage.getItem('theme') === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    }
+
+    function setServerPill(state, text) {
+      const pill = $('serverPill');
+      pill.classList.remove('ok', 'off');
+      if (state) pill.classList.add(state);
+      pill.textContent = text;
+    }
+
+    function toast(message) {
+      const el = $('toast');
+      el.textContent = message;
+      el.hidden = false;
+      requestAnimationFrame(() => el.classList.add('show'));
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+        setTimeout(() => { el.hidden = true; }, 220);
+      }, 2400);
+    }
+
+    async function api(path, options = {}) {
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+
+      let res;
+      try {
+        res = await fetch(API_BASE_URL + path, { ...options, headers });
+      } catch {
+        setServerPill('off', '后端未连接');
+        throw Object.assign(new Error('无法连接后端服务，请稍后重试。'), { status: 0 });
+      }
+
+      setServerPill('ok', '后端已连接');
+      const text = await res.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch { /* ignore */ }
+
+      if (!res.ok) {
+        throw Object.assign(new Error(data.message || `请求失败（${res.status}）`), { status: res.status });
+      }
+      return data;
+    }
+
+    function clearAuth() {
+      token = '';
+      currentUser = null;
+      localStorage.removeItem(TOKEN_KEY);
+    }
+
+    function showView(name) {
+      $('loginView').hidden = name !== 'login';
+      $('forbiddenView').hidden = name !== 'forbidden';
+      $('appView').hidden = name !== 'app';
+      $('logoutBtn').hidden = name === 'login';
+    }
+
+    function showLogin(message) {
+      showView('login');
+      $('loginError').textContent = message || '';
+      $('loginPassword').value = '';
+      $('logoutBtn').hidden = true;
+    }
+
+    function showForbidden(message) {
+      showView('forbidden');
+      $('forbiddenText').textContent = message
+        || (currentUser ? `账号「${currentUser.username}」可以正常使用站点，但没有管理项目的权限。` : '当前账号没有管理项目的权限。');
+    }
+
+    function showApp() {
+      showView('app');
+      $('logoutBtn').hidden = false;
+      if (currentUser) setServerPill('ok', `已登录 · ${currentUser.username}`);
+    }
+
+    // ===== 项目列表 =====
+    function renderList() {
+      const list = $('projectList');
+      $('projectCount').textContent = projects.length;
+
+      if (!projects.length) {
+        const empty = document.createElement('p');
+        empty.className = 'empty';
+        empty.textContent = '还没有项目，点击右上角「新建」添加第一个。';
+        list.replaceChildren(empty);
+        return;
+      }
+
+      list.replaceChildren(...projects.map((project) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'project-item' + (!creating && editingId === project.id ? ' active' : '');
+
+        const chip = document.createElement('span');
+        chip.className = 'glyph-chip ' + 'accent-' + (ACCENTS.includes(project.accent) ? project.accent : 'teal');
+        chip.textContent = project.glyph || (project.title || '?').slice(0, 1);
+
+        const main = document.createElement('span');
+        main.className = 'project-item-main';
+
+        const title = document.createElement('span');
+        title.className = 'project-item-title';
+        title.textContent = (project.featured ? '★ ' : '') + (project.title || project.id);
+
+        const meta = document.createElement('span');
+        meta.className = 'project-item-meta';
+        meta.textContent = [project.status, project.year, project.sortOrder ? `排序 ${project.sortOrder}` : '']
+          .filter(Boolean).join(' · ') || project.id;
+
+        main.append(title, meta);
+        btn.append(chip, main);
+        btn.addEventListener('click', () => selectProject(project.id));
+        return btn;
+      }));
+    }
+
+    // ===== 表单 =====
+    function nextSortOrder() {
+      return projects.reduce((max, item) => Math.max(max, Number(item.sortOrder) || 0), 0) + 10;
+    }
+
+    function blankProject() {
+      return {
+        id: '', title: '', glyph: '', accent: 'teal', featured: false,
+        status: '', year: String(new Date().getFullYear()), summary: '', tags: [],
+        link: '', repo: '', image: '', detail: '', sortOrder: nextSortOrder()
+      };
+    }
+
+    function updatePreview() {
+      const accent = ACCENTS.includes($('fAccent').value) ? $('fAccent').value : 'teal';
+      $('accentPreview').className = 'preview-card accent-' + accent;
+      $('previewGlyph').textContent = $('fGlyph').value.trim() || ($('fTitle').value.trim() || '新').slice(0, 2);
+      const status = $('fStatus').value.trim();
+      $('previewStatus').textContent = status || '草稿';
+      $('editorTitle').textContent = $('fTitle').value.trim() || '新项目';
+    }
+
+    function fillForm(project) {
+      $('fId').value = project.id || '';
+      $('fId').disabled = !creating;
+      $('fTitle').value = project.title || '';
+      $('fGlyph').value = project.glyph || '';
+      $('fAccent').value = ACCENTS.includes(project.accent) ? project.accent : 'teal';
+      $('fStatus').value = project.status || '';
+      $('fYear').value = project.year || '';
+      $('fSummary').value = project.summary || '';
+      $('fTags').value = Array.isArray(project.tags) ? project.tags.join(', ') : '';
+      $('fLink').value = project.link || '';
+      $('fRepo').value = project.repo || '';
+      $('fImage').value = project.image || '';
+      $('fDetail').value = project.detail || '';
+      $('fSortOrder').value = Number.isFinite(Number(project.sortOrder)) ? Number(project.sortOrder) : 0;
+      $('fFeatured').checked = Boolean(project.featured);
+      $('deleteBtn').hidden = creating;
+      $('editorMode').textContent = creating ? '新建项目' : '编辑项目 · ' + project.id;
+      $('saveStatus').textContent = '';
+      $('saveStatus').classList.remove('error');
+      updatePreview();
+    }
+
+    function readForm() {
+      return {
+        id: $('fId').value.trim().toLowerCase(),
+        title: $('fTitle').value.trim(),
+        glyph: $('fGlyph').value.trim(),
+        accent: $('fAccent').value,
+        featured: $('fFeatured').checked,
+        status: $('fStatus').value.trim(),
+        year: $('fYear').value.trim(),
+        summary: $('fSummary').value.trim(),
+        tags: $('fTags').value.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean),
+        link: $('fLink').value.trim(),
+        repo: $('fRepo').value.trim(),
+        image: $('fImage').value.trim(),
+        detail: $('fDetail').value.trim(),
+        sortOrder: Number($('fSortOrder').value) || 0
+      };
+    }
+
+    function selectProject(id) {
+      const project = projects.find((item) => item.id === id);
+      if (!project) return;
+      creating = false;
+      editingId = id;
+      fillForm(project);
+      renderList();
+      if (window.innerWidth <= 860) $('editorTitle').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function startCreate() {
+      creating = true;
+      editingId = null;
+      fillForm(blankProject());
+      renderList();
+      $('fId').focus();
+    }
+
+    async function refreshProjects(preferId) {
+      const data = await api('/api/admin/projects');
+      projects = Array.isArray(data.items) ? data.items : [];
+      renderList();
+
+      if (preferId && projects.some((item) => item.id === preferId)) {
+        selectProject(preferId);
+      } else if (projects.length) {
+        selectProject(projects[0].id);
+      } else {
+        startCreate();
+      }
+    }
+
+    // ===== 事件 =====
+    $('loginForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const username = $('loginUsername').value.trim();
+      const password = $('loginPassword').value;
+      const errorEl = $('loginError');
+      const submitBtn = $('loginSubmit');
+
+      if (!username || !password) {
+        errorEl.textContent = '请输入用户名和密码。';
+        return;
+      }
+
+      errorEl.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.textContent = '登录中…';
+      try {
+        const data = await api('/api/login', {
+          method: 'POST',
+          headers: { Authorization: '' },
+          body: JSON.stringify({ username, password })
+        });
+        token = data.token;
+        currentUser = data.user;
+        localStorage.setItem(TOKEN_KEY, token);
+        $('loginPassword').value = '';
+
+        await refreshProjects();
+        showApp();
+        toast('登录成功');
+      } catch (error) {
+        if (error.status === 403) {
+          currentUser = { username };
+          showForbidden();
+        } else {
+          errorEl.textContent = error.message || '登录失败，请稍后重试。';
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '登录';
+      }
+    });
+
+    function logout() {
+      clearAuth();
+      projects = [];
+      editingId = null;
+      showLogin();
+      setServerPill('', '连接中…');
+    }
+
+    $('logoutBtn').addEventListener('click', logout);
+    $('switchAccountBtn').addEventListener('click', logout);
+    $('newProjectBtn').addEventListener('click', startCreate);
+
+    $('resetBtn').addEventListener('click', () => {
+      if (creating) {
+        fillForm(blankProject());
+      } else {
+        const project = projects.find((item) => item.id === editingId);
+        if (project) fillForm(project);
+      }
+      $('saveStatus').textContent = '已重置为上次保存的内容。';
+      $('saveStatus').classList.remove('error');
+    });
+
+    $('projectForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const statusEl = $('saveStatus');
+      const saveBtn = $('saveBtn');
+      const payload = readForm();
+
+      const fail = (message) => {
+        statusEl.textContent = message;
+        statusEl.classList.add('error');
+      };
+
+      if (creating && !ID_PATTERN.test(payload.id)) {
+        fail('项目标识需要是 2–40 位小写字母、数字或连字符，且以字母或数字开头。');
+        $('fId').focus();
+        return;
+      }
+      if (!payload.title) {
+        fail('项目名称不能为空。');
+        $('fTitle').focus();
+        return;
+      }
+
+      statusEl.textContent = '正在保存…';
+      statusEl.classList.remove('error');
+      saveBtn.disabled = true;
+
+      try {
+        if (creating) {
+          await api('/api/admin/projects', { method: 'POST', body: JSON.stringify(payload) });
+          toast('项目已创建');
+        } else {
+          const { id: _ignored, ...body } = payload;
+          await api('/api/admin/projects/' + encodeURIComponent(editingId), {
+            method: 'PUT',
+            body: JSON.stringify(body)
+          });
+          toast('已保存，刷新首页即可看到更新');
+        }
+        await refreshProjects(payload.id);
+        statusEl.textContent = '已保存 ✓';
+        statusEl.classList.remove('error');
+      } catch (error) {
+        if (error.status === 401) {
+          clearAuth();
+          showLogin('登录状态已失效，请重新登录。');
+          return;
+        }
+        if (error.status === 403) {
+          showForbidden();
+          return;
+        }
+        fail(error.message || '保存失败，请稍后重试。');
+      } finally {
+        saveBtn.disabled = false;
+      }
+    });
+
+    $('deleteBtn').addEventListener('click', async () => {
+      if (creating || !editingId) return;
+      const project = projects.find((item) => item.id === editingId);
+      const name = project?.title || editingId;
+      if (!window.confirm(`确定删除项目「${name}」吗？此操作不可撤销。`)) return;
+
+      const statusEl = $('saveStatus');
+      statusEl.textContent = '正在删除…';
+      statusEl.classList.remove('error');
+      try {
+        await api('/api/admin/projects/' + encodeURIComponent(editingId), { method: 'DELETE' });
+        editingId = null;
+        await refreshProjects();
+        toast('项目已删除');
+      } catch (error) {
+        if (error.status === 401) {
+          clearAuth();
+          showLogin('登录状态已失效，请重新登录。');
+          return;
+        }
+        if (error.status === 403) {
+          showForbidden();
+          return;
+        }
+        statusEl.textContent = error.message || '删除失败，请稍后重试。';
+        statusEl.classList.add('error');
+      }
+    });
+
+    ['fGlyph', 'fAccent', 'fStatus', 'fTitle'].forEach((id) => {
+      $(id).addEventListener('input', updatePreview);
+      $(id).addEventListener('change', updatePreview);
+    });
+
+    // ===== 启动 =====
+    (async function init() {
+      applyTheme();
+
+      if (!token) {
+        showLogin();
+        return;
+      }
+
+      try {
+        const profile = await api('/api/user/profile');
+        currentUser = profile;
+      } catch { /* 交给下面的管理接口判断登录状态 */ }
+
+      try {
+        const data = await api('/api/admin/projects');
+        projects = Array.isArray(data.items) ? data.items : [];
+        showApp();
+        renderList();
+        if (projects.length) selectProject(projects[0].id);
+        else startCreate();
+      } catch (error) {
+        if (error.status === 401) {
+          clearAuth();
+          showLogin('登录状态已失效，请重新登录。');
+        } else if (error.status === 403) {
+          showForbidden();
+        } else {
+          showLogin(error.message || '无法连接后端服务，请稍后重试。');
+        }
+      }
+    })();
+  </script>
+</body>
+</html>

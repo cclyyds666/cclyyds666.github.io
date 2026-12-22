@@ -4,6 +4,12 @@ import { dirname, join } from 'node:path';
 import crypto from 'node:crypto';
 import { createToken, hashPassword, verifyPassword } from './auth.js';
 import { createDatabase } from './db/database.js';
+import {
+  isValidProjectId,
+  normalizeProjectId,
+  parseProjectPayload,
+  projectResponse
+} from './db/projects.js';
 import { authRequired } from './middleware/authRequired.js';
 
 const DEFAULT_AI_API_BASE_URL = 'https://apihub.agnes-ai.com/v1';
@@ -162,9 +168,25 @@ function mapAiError(error) {
   return { status: status >= 400 && status < 600 ? status : 502, message: 'AI 服务暂时不可用，请稍后再试。' };
 }
 
-function isSiteAdmin(user) {
-  const admin = cleanText(process.env.ADMIN_USERNAME);
-  return Boolean(admin && user?.username === admin);
+function configuredAdminUsernames() {
+  return [process.env.ADMIN_USERNAMES, process.env.ADMIN_USERNAME]
+    .filter((value) => typeof value === 'string' && value.trim())
+    .flatMap((value) => value.split(','))
+    .map((name) => name.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+async function isSiteAdmin(pool, user) {
+  if (!user) return false;
+
+  const admins = configuredAdminUsernames();
+  if (admins.length > 0) {
+    return admins.includes(String(user.username || '').toLowerCase());
+  }
+
+  // 未配置 ADMIN_USERNAME(S) 时，默认最早注册的账号为站长
+  const { rows } = await pool.query('SELECT id FROM users ORDER BY id ASC LIMIT 1');
+  return rows.length > 0 && rows[0].id === user.id;
 }
 
 async function requestAiCompletion(messages) {
@@ -231,6 +253,15 @@ export function createApp(options = {}) {
   app.locals.db = db;
   app.set('trust proxy', 1);
 
+  const adminRequired = async (req, res, next) => {
+    try {
+      if (await isSiteAdmin(pool, req.user)) return next();
+      return res.status(403).json({ message: '仅站长可以访问管理功能。' });
+    } catch {
+      return res.status(500).json({ message: '管理鉴权失败，请稍后重试。' });
+    }
+  };
+
   app.use((req, res, next) => {
     const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
       .split(',')
@@ -244,7 +275,7 @@ export function createApp(options = {}) {
     }
 
     res.set('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-    res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+    res.set('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
 
     if (req.method === 'OPTIONS') return res.sendStatus(204);
     return next();
@@ -349,6 +380,134 @@ export function createApp(options = {}) {
       return res.json({ total: rows[0].count });
     } catch {
       return res.status(503).json({ message: '访问统计暂时不可用。' });
+    }
+  });
+
+  // ----- 项目列表（公开，首页展示用） -----
+  async function listProjects() {
+    const { rows } = await pool.query(
+      'SELECT * FROM projects ORDER BY sort_order ASC, created_at ASC, id ASC'
+    );
+    return rows.map(projectResponse);
+  }
+
+  app.get('/api/projects', async (_req, res) => {
+    try {
+      const items = await listProjects();
+      return res.json({ items, updatedAt: new Date().toISOString() });
+    } catch {
+      return res.status(503).json({ message: '项目列表暂时不可用。' });
+    }
+  });
+
+  // ----- 项目管理（仅站长，供 /manage 后台使用） -----
+  app.get('/api/admin/projects', authRequired, adminRequired, async (_req, res) => {
+    try {
+      const items = await listProjects();
+      return res.json({ items, updatedAt: new Date().toISOString() });
+    } catch {
+      return res.status(503).json({ message: '项目列表暂时不可用。' });
+    }
+  });
+
+  app.post('/api/admin/projects', authRequired, adminRequired, async (req, res) => {
+    if (!rateLimitOrReject(req, res, 'admin-project')) return;
+
+    const id = normalizeProjectId(req.body?.id);
+    if (!isValidProjectId(id)) {
+      return res.status(400).json({
+        message: '项目标识需要是 2–40 位小写字母、数字或连字符，且以字母或数字开头。'
+      });
+    }
+
+    const parsed = parseProjectPayload(req.body || {});
+    if (parsed.error) return res.status(400).json({ message: parsed.error });
+
+    const v = parsed.value;
+    try {
+      const { rows } = await pool.query(
+        `INSERT INTO projects
+           (id, title, glyph, accent, featured, status, year, summary, tags, link, repo, image, detail, sort_order)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12, $13, $14)
+         RETURNING *`,
+        [
+          id,
+          v.title,
+          v.glyph,
+          v.accent,
+          v.featured,
+          v.status,
+          v.year,
+          v.summary,
+          JSON.stringify(v.tags),
+          v.link,
+          v.repo,
+          v.image,
+          v.detail,
+          v.sort_order
+        ]
+      );
+      return res.status(201).json({ item: projectResponse(rows[0]) });
+    } catch (error) {
+      if (error?.code === '23505' || String(error?.message).includes('duplicate key')) {
+        return res.status(409).json({ message: '这个项目标识已经被使用了，请换一个。' });
+      }
+      return res.status(500).json({ message: '保存失败，请稍后重试。' });
+    }
+  });
+
+  app.put('/api/admin/projects/:id', authRequired, adminRequired, async (req, res) => {
+    if (!rateLimitOrReject(req, res, 'admin-project')) return;
+
+    const id = normalizeProjectId(req.params.id);
+    const parsed = parseProjectPayload(req.body || {});
+    if (parsed.error) return res.status(400).json({ message: parsed.error });
+
+    const v = parsed.value;
+    try {
+      const { rows } = await pool.query(
+        `UPDATE projects
+         SET title = $1, glyph = $2, accent = $3, featured = $4, status = $5, year = $6,
+             summary = $7, tags = $8::jsonb, link = $9, repo = $10, image = $11, detail = $12,
+             sort_order = $13, updated_at = NOW()
+         WHERE id = $14
+         RETURNING *`,
+        [
+          v.title,
+          v.glyph,
+          v.accent,
+          v.featured,
+          v.status,
+          v.year,
+          v.summary,
+          JSON.stringify(v.tags),
+          v.link,
+          v.repo,
+          v.image,
+          v.detail,
+          v.sort_order,
+          id
+        ]
+      );
+      if (rows.length === 0) {
+        return res.status(404).json({ message: '没有找到这个项目，可能已被删除。' });
+      }
+      return res.json({ item: projectResponse(rows[0]) });
+    } catch {
+      return res.status(500).json({ message: '保存失败，请稍后重试。' });
+    }
+  });
+
+  app.delete('/api/admin/projects/:id', authRequired, adminRequired, async (req, res) => {
+    if (!rateLimitOrReject(req, res, 'admin-project')) return;
+
+    const id = normalizeProjectId(req.params.id);
+    try {
+      const { rowCount } = await pool.query('DELETE FROM projects WHERE id = $1', [id]);
+      if (!rowCount) return res.status(404).json({ message: '没有找到这个项目，可能已被删除。' });
+      return res.status(204).end();
+    } catch {
+      return res.status(500).json({ message: '删除失败，请稍后重试。' });
     }
   });
 
@@ -636,7 +795,13 @@ export function createApp(options = {}) {
 
   // ----- 删除留言（仅站长） -----
   app.delete('/api/messages/:id', authRequired, async (req, res) => {
-    if (!isSiteAdmin(req.user)) {
+    let admin = false;
+    try {
+      admin = await isSiteAdmin(pool, req.user);
+    } catch {
+      return res.status(500).json({ message: '鉴权失败，请稍后重试。' });
+    }
+    if (!admin) {
       return res.status(403).json({ message: '只有站长可以删除留言。' });
     }
     const { rowCount } = await pool.query('DELETE FROM messages WHERE id = $1', [req.params.id]);

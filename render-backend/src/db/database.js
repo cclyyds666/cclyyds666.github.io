@@ -104,6 +104,28 @@ export function createDatabase(connectionString) {
         );
       `);
 
+      // projects 表（首页项目展示，可在 /manage 后台维护）
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS projects (
+          id TEXT PRIMARY KEY,
+          title TEXT NOT NULL,
+          glyph TEXT NOT NULL DEFAULT '',
+          accent TEXT NOT NULL DEFAULT 'teal',
+          featured BOOLEAN NOT NULL DEFAULT FALSE,
+          status TEXT NOT NULL DEFAULT '',
+          year TEXT NOT NULL DEFAULT '',
+          summary TEXT NOT NULL DEFAULT '',
+          tags JSONB NOT NULL DEFAULT '[]'::jsonb,
+          link TEXT NOT NULL DEFAULT '',
+          repo TEXT NOT NULL DEFAULT '',
+          image TEXT NOT NULL DEFAULT '',
+          detail TEXT NOT NULL DEFAULT '',
+          sort_order INTEGER NOT NULL DEFAULT 0,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+
       await client.query(`
         DO $$
         BEGIN

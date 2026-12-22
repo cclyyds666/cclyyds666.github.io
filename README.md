@@ -15,9 +15,18 @@
 
 ## 首页说明
 
-- `render-backend/public/index.html` 是项目博客型首页，项目卡片数据来自 `render-backend/public/projects.json`（字段：`id/title/glyph/accent/featured/status/year/summary/tags/link/repo/image/detail`）；`detail` 为可选 Markdown 正文，填了之后点击项目卡片会弹出项目大观，未填则卡片直接跳外链。
+- `render-backend/public/index.html` 是项目博客型首页，项目数据优先请求后端 `GET /api/projects`（存 `projects` 表，可在后台维护）；后端未唤醒或不可用时回退到本地 `render-backend/public/projects.json`。
+- `render-backend/public/projects.json` 同时作为首次启动的数据种子：`projects` 表为空时自动导入，字段：`id/title/glyph/accent/featured/status/year/summary/tags/link/repo/image/detail/sortOrder`；`detail` 为可选 Markdown 正文，填了之后点击项目卡片会弹出项目大观，未填则卡片直接跳外链。
 - 原完整主页（AI 助手、登录注册、发帖）保留在 `render-backend/public/homee.html`；首页页脚版权文字里的 `Ccl` 是隐藏入口，点击即可进入。
 - 隐藏入口只是不显眼，GitHub Pages 为公开静态站，`homee.html` 仍可被直接访问。
+
+## 项目管理后台
+
+- 地址：`https://cclyyds666.github.io/manage`（本地 `http://localhost:3000/manage/`），全站所有页面都没有指向它的入口，并已用 `noindex` 与 `robots.txt` 禁止收录。
+- 进入后需要**登录站长账号**才能增删改项目；普通注册用户打开只会看到 403 提示。
+- 站长身份由 `ADMIN_USERNAME`（或逗号分隔的 `ADMIN_USERNAMES`）指定；两者都未配置时，默认**最早注册的账号**为站长。
+- 接口：公开 `GET /api/projects`；仅站长可用 `GET /api/admin/projects`、`POST /api/admin/projects`、`PUT /api/admin/projects/:id`、`DELETE /api/admin/projects/:id`（需 `Authorization: Bearer <token>`）。
+- 后台修改后刷新首页即可看到最新项目；`projects.json` 无需再手动改（它只在数据库为空时做初始化种子与离线回退）。
 
 ## 本地开发
 
@@ -34,7 +43,7 @@ npm run dev
 - `JWT_SECRET` — 登录 token 签名
 - `ALLOWED_ORIGINS` — 如 `https://cclyyds666.github.io,http://localhost:3000`
 - `AI_API_KEY` / `AI_API_BASE_URL` / `AI_MODEL` — Agnes AI（可选）
-- `ADMIN_USERNAME` — 可删除留言的站长用户名（可选）
+- `ADMIN_USERNAME` / `ADMIN_USERNAMES` — 站长用户名（可逗号分隔多个；管理项目后台与删除留言；未配置时默认最早注册账号为站长）
 
 ## 测试
 

@@ -657,7 +657,8 @@
             }
         }
 
-        // ===== 项目（数据来自 projects.json） =====
+        // ===== 项目（数据优先来自后端 /api/projects，后端未唤醒时回退 projects.json） =====
+        let projectsUsedFallback = false;
         function projectLinkEl(tag, href, text, className) {
             const el = document.createElement(href ? 'a' : 'span');
             if (href) {
@@ -771,13 +772,30 @@
             return card;
         }
 
+        async function fetchProjectsFromApi() {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 2500);
+            try {
+                return await requestJson('/api/projects', { signal: controller.signal });
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
         async function loadProjects() {
             const grid = document.getElementById('projectGrid');
             const statEl = document.getElementById('statProjects');
             try {
-                const res = await fetch(PROJECTS_URL, { cache: 'no-store' });
-                if (!res.ok) throw new Error('projects.json ' + res.status);
-                const data = await res.json();
+                let data;
+                projectsUsedFallback = false;
+                try {
+                    data = await fetchProjectsFromApi();
+                } catch {
+                    projectsUsedFallback = true;
+                    const res = await fetch(PROJECTS_URL, { cache: 'no-store' });
+                    if (!res.ok) throw new Error('projects.json ' + res.status);
+                    data = await res.json();
+                }
                 const items = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
                 statEl.textContent = items.length;
                 if (!items.length) {
@@ -1030,6 +1048,7 @@
         (async function init() {
             loadProjects();
             await waitForBackend();
+            if (projectsUsedFallback) loadProjects();
             loadDailyQuote();
             loadPosts();
             await recordVisit();

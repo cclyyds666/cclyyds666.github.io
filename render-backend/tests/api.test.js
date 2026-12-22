@@ -8,6 +8,7 @@ function createTestDb() {
     posts: [],
     messages: [],
     visits: [],
+    projects: [],
     nextUserId: 1,
     nextPostId: 1,
     nextMessageId: 1,
@@ -128,6 +129,72 @@ function createTestDb() {
         }
         if (text === 'select count(*)::int as count from visits') {
           return { rows: [{ count: state.visits.length }] };
+        }
+        if (text.startsWith('select id from users order by id asc limit 1')) {
+          const first = [...state.users].sort((a, b) => a.id - b.id)[0];
+          return { rows: first ? [{ id: first.id }] : [] };
+        }
+        if (text === 'select count(*)::int as count from projects') {
+          return { rows: [{ count: state.projects.length }] };
+        }
+        if (text.startsWith('select * from projects order by')) {
+          const sorted = [...state.projects].sort((a, b) => (a.sort_order - b.sort_order) || a.id.localeCompare(b.id));
+          return { rows: copy(sorted) };
+        }
+        if (text.startsWith('insert into projects')) {
+          const [id, title, glyph, accent, featured, status, year, summary, tags, link, repo, image, detail, sortOrder] = params;
+          if (state.projects.some((project) => project.id === id)) {
+            const error = new Error('duplicate key value violates unique constraint');
+            error.code = '23505';
+            throw error;
+          }
+          const row = {
+            id,
+            title,
+            glyph,
+            accent,
+            featured: Boolean(featured),
+            status,
+            year,
+            summary,
+            tags: JSON.parse(tags || '[]'),
+            link,
+            repo,
+            image,
+            detail,
+            sort_order: Number(sortOrder) || 0,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
+          state.projects.push(row);
+          return { rows: [copy(row)] };
+        }
+        if (text.startsWith('update projects set')) {
+          const row = state.projects.find((project) => project.id === params[13]);
+          if (!row) return { rows: [] };
+          const [title, glyph, accent, featured, status, year, summary, tags, link, repo, image, detail, sortOrder] = params;
+          Object.assign(row, {
+            title,
+            glyph,
+            accent,
+            featured: Boolean(featured),
+            status,
+            year,
+            summary,
+            tags: JSON.parse(tags || '[]'),
+            link,
+            repo,
+            image,
+            detail,
+            sort_order: Number(sortOrder) || 0,
+            updated_at: new Date().toISOString(),
+          });
+          return { rows: [copy(row)] };
+        }
+        if (text.startsWith('delete from projects where id')) {
+          const before = state.projects.length;
+          state.projects = state.projects.filter((project) => project.id !== params[0]);
+          return { rowCount: before - state.projects.length };
         }
 
         throw new Error(`Unsupported test query: ${sql}`);
@@ -506,6 +573,117 @@ describe('personal site API', () => {
     } finally {
       if (originalApiKey === undefined) delete process.env.AI_API_KEY;
       else process.env.AI_API_KEY = originalApiKey;
+    }
+  });
+
+  it('serves the hidden admin console without public links to it', async () => {
+    const manage = await request(app).get('/manage/');
+
+    expect(manage.status).toBe(200);
+    expect(manage.text).toContain('noindex');
+    expect(manage.text).toContain('id="loginForm"');
+
+    const home = await request(app).get('/');
+    expect(home.text).not.toContain('/manage');
+    expect(home.text).not.toContain('manage/index.html');
+
+    const robots = await request(app).get('/robots.txt');
+    expect(robots.status).toBe(200);
+    expect(robots.text).toContain('Disallow: /manage/');
+  });
+
+  it('lets only the site admin manage projects via API', async () => {
+    const originalAdmin = process.env.ADMIN_USERNAME;
+    process.env.ADMIN_USERNAME = 'site-admin';
+
+    try {
+      const userToken = await createUserAndToken(app, 'visitor');
+      const adminToken = await createUserAndToken(app, 'site-admin');
+
+      const empty = await request(app).get('/api/projects');
+      expect(empty.status).toBe(200);
+      expect(empty.body.items).toHaveLength(0);
+
+      const noAuth = await request(app).post('/api/admin/projects').send({ id: 'demo', title: '示例' });
+      expect(noAuth.status).toBe(401);
+
+      const denyList = await request(app)
+        .get('/api/admin/projects')
+        .set('Authorization', `Bearer ${userToken}`);
+      expect(denyList.status).toBe(403);
+
+      const denyCreate = await request(app)
+        .post('/api/admin/projects')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ id: 'demo', title: '示例' });
+      expect(denyCreate.status).toBe(403);
+
+      const badId = await request(app)
+        .post('/api/admin/projects')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ id: 'Bad ID!', title: '示例' });
+      expect(badId.status).toBe(400);
+
+      const badLink = await request(app)
+        .post('/api/admin/projects')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ id: 'demo', title: '示例', link: 'javascript:alert(1)' });
+      expect(badLink.status).toBe(400);
+
+      const created = await request(app)
+        .post('/api/admin/projects')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({
+          id: 'demo',
+          title: '示例项目',
+          glyph: '示',
+          accent: 'rose',
+          featured: true,
+          status: '已上线',
+          year: '2026',
+          summary: '一句话简介',
+          tags: ['Node.js', 'Express'],
+          link: 'https://example.com',
+          repo: 'https://github.com/example/demo',
+          image: '',
+          detail: '## 项目详情',
+          sortOrder: 2,
+        });
+      expect(created.status).toBe(201);
+      expect(created.body.item.id).toBe('demo');
+      expect(created.body.item.featured).toBe(true);
+      expect(created.body.item.tags).toEqual(['Node.js', 'Express']);
+
+      const duplicate = await request(app)
+        .post('/api/admin/projects')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ id: 'demo', title: '重复项目' });
+      expect(duplicate.status).toBe(409);
+
+      const list = await request(app).get('/api/projects');
+      expect(list.status).toBe(200);
+      expect(list.body.items).toHaveLength(1);
+      expect(list.body.items[0].detail).toBe('## 项目详情');
+
+      const updated = await request(app)
+        .put('/api/admin/projects/demo')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ title: '更新后的项目', accent: 'violet', tags: ['AI'], sortOrder: 1 });
+      expect(updated.status).toBe(200);
+      expect(updated.body.item.title).toBe('更新后的项目');
+      expect(updated.body.item.accent).toBe('violet');
+      expect(updated.body.item.featured).toBe(false);
+
+      const removed = await request(app)
+        .delete('/api/admin/projects/demo')
+        .set('Authorization', `Bearer ${adminToken}`);
+      expect(removed.status).toBe(204);
+
+      const after = await request(app).get('/api/projects');
+      expect(after.body.items).toHaveLength(0);
+    } finally {
+      if (originalAdmin === undefined) delete process.env.ADMIN_USERNAME;
+      else process.env.ADMIN_USERNAME = originalAdmin;
     }
   });
 });

@@ -1,6 +1,9 @@
+import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
+import { seedProjects } from './db/projects.js';
 
 const port = Number(process.env.PORT || 3000);
+const projectSeedFile = fileURLToPath(new URL('../public/projects.json', import.meta.url));
 
 let appInstance;
 
@@ -14,6 +17,14 @@ async function main() {
   } catch (error) {
     console.error('数据库迁移失败:', error.message);
     process.exit(1);
+  }
+
+  // 首次启动时从 public/projects.json 初始化项目数据
+  try {
+    const seeded = await seedProjects(app.locals.db.pool, projectSeedFile);
+    if (seeded > 0) console.log(`已从 projects.json 初始化 ${seeded} 个项目`);
+  } catch (error) {
+    console.warn('项目数据初始化跳过:', error.message);
   }
 
   // 验证迁移后的数据
