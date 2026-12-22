@@ -5,134 +5,426 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="image/lg.ico" type="image/x-icon">
     <link rel="stylesheet" href="st.css">
-    <title>陈同学的秘密花园</title>
+    <title>陈同学的秘密花园 · 项目与博客</title>
+    <style>
+        /* ===== 新版首页：杂志便当盒 Hero + 项目卡片网格 + 双栏博客 ===== */
+        .blog-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 8px;
+            color: #fff;
+            border-radius: calc(var(--radius) + 6px);
+            background:
+                linear-gradient(118deg, rgba(11, 92, 86, 0.94) 0%, rgba(217, 70, 111, 0.66) 56%, rgba(109, 93, 252, 0.56) 100%),
+                url("image/h1.jpg") center / cover;
+            box-shadow: var(--shadow);
+        }
+        .blog-hero .site-nav {
+            padding: 12px 18px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 22px;
+            background: rgba(255, 255, 255, 0.12);
+        }
+        .hero-bento {
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr);
+            gap: 28px;
+            align-items: center;
+            padding: 44px 40px 40px;
+        }
+        .hero-intro h1 {
+            margin-top: 14px;
+            font-size: clamp(36px, 5vw, 60px);
+            line-height: 1.12;
+            letter-spacing: -0.03em;
+        }
+        .hero-intro .hero-copy {
+            max-width: 470px;
+            margin-top: 18px;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 17px;
+        }
+        .hero-intro .hero-actions { margin-top: 26px; }
+        .hero-intro .button.primary {
+            color: var(--teal-dark);
+            background: #fff;
+            box-shadow: 0 12px 26px rgba(0, 0, 0, 0.2);
+        }
+        .hero-tiles { display: flex; flex-direction: column; gap: 12px; }
+        .hero-tile {
+            padding: 16px 18px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(12px);
+        }
+        .tile-label {
+            color: rgba(255, 255, 255, 0.78);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+        .tile-meta { display: block; margin-top: 2px; color: rgba(255, 255, 255, 0.8); font-size: 12px; }
+        .quote-tile {
+            color: var(--ink);
+            border-color: rgba(255, 255, 255, 0.4);
+            background: rgba(255, 255, 255, 0.92);
+        }
+        .quote-tile .tile-label { color: var(--rose); }
+        .quote-tile blockquote {
+            margin-top: 6px;
+            font-size: clamp(17px, 2.1vw, 21px);
+            font-weight: 800;
+            line-height: 1.55;
+        }
+        .quote-tile .tile-meta { color: var(--muted); }
+        .hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        .stat-tile strong { display: block; margin-top: 4px; font-size: clamp(24px, 2.8vw, 32px); line-height: 1.2; }
+
+        .home-section { margin-top: 32px; }
+        .section-head {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .section-head h2 { margin-top: 6px; font-size: clamp(24px, 3vw, 32px); line-height: 1.2; }
+        .section-note,
+        .section-head .status-text { color: var(--muted); font-size: 14px; }
+
+        .project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+        .project-card {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: var(--paper);
+            box-shadow: var(--soft-shadow);
+            backdrop-filter: blur(14px);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .project-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+        .project-card.featured { grid-column: span 2; }
+        .project-cover {
+            position: relative;
+            display: flex;
+            align-items: flex-end;
+            height: 172px;
+            padding: 16px;
+            overflow: hidden;
+            color: #fff;
+        }
+        .featured .project-cover { height: 236px; padding: 22px; }
+        .project-cover::before {
+            position: absolute;
+            inset: 0;
+            content: "";
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+            background-size: 28px 28px;
+            opacity: 0.55;
+        }
+        .project-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .accent-teal { background: linear-gradient(135deg, #0f766e, #14b8a6 55%, #5eead4); }
+        .accent-rose { background: linear-gradient(135deg, #be185d, #d9466f 52%, #fb923c); }
+        .accent-violet { background: linear-gradient(135deg, #4338ca, #6d5dfc 55%, #c084fc); }
+        .accent-gold { background: linear-gradient(135deg, #b45309, #d89b2b 55%, #fde68a); }
+        .cover-glyph {
+            position: relative;
+            z-index: 1;
+            font-family: Georgia, "Times New Roman", serif;
+            font-size: 56px;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -0.04em;
+            text-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+        }
+        .featured .cover-glyph { font-size: 92px; }
+        .cover-status {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            z-index: 1;
+            padding: 4px 10px;
+            color: #1c2430;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.92);
+            font-size: 12px;
+            font-weight: 800;
+        }
+        .project-body { display: flex; flex: 1; flex-direction: column; padding: 18px 20px 20px; }
+        .project-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+        .tag,
+        .tag-cloud span {
+            padding: 3px 9px;
+            color: var(--teal-dark);
+            border-radius: 999px;
+            background: rgba(15, 118, 110, 0.1);
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .project-body h3 { margin-top: 10px; font-size: 21px; line-height: 1.3; }
+        .featured .project-body h3 { font-size: 28px; }
+        .project-body h3 a:hover { color: var(--teal-dark); }
+        .project-summary { flex: 1; margin-top: 8px; color: var(--muted); font-size: 14px; line-height: 1.7; }
+        .project-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid var(--line);
+        }
+        .project-year { color: var(--muted); font-size: 12px; }
+        .project-links { display: flex; gap: 12px; font-size: 13px; font-weight: 800; }
+        .project-links a { color: var(--teal-dark); }
+        .project-links a:hover { text-decoration: underline; }
+        .empty-note {
+            grid-column: 1 / -1;
+            padding: 28px;
+            color: var(--muted);
+            border: 1px dashed var(--line);
+            border-radius: 20px;
+            background: var(--paper);
+            text-align: center;
+        }
+
+        .blog-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; align-items: start; }
+        .blog-main { min-width: 0; }
+        .blog-main .section-head { align-items: flex-start; margin-bottom: 14px; flex-direction: column; gap: 6px; }
+        .post-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 0; }
+        .post.home-post {
+            display: flex;
+            flex-direction: column;
+            min-height: 168px;
+            padding: 20px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--paper-strong);
+            box-shadow: none;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .post.home-post:hover { transform: translateY(-3px); box-shadow: var(--soft-shadow); }
+        .home-post time { color: var(--rose); font-size: 12px; font-weight: 800; letter-spacing: 0.04em; }
+        .home-post h4 { margin-top: 8px; color: var(--teal-dark); font-size: 19px; line-height: 1.4; }
+        .home-post p {
+            display: -webkit-box;
+            margin-top: 8px;
+            overflow: hidden;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.65;
+            white-space: normal;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+        }
+        .home-post small { margin-top: auto; padding-top: 12px; color: var(--muted); font-size: 12px; }
+
+        .blog-side { position: sticky; top: 18px; display: grid; gap: 14px; }
+        .side-card { padding: 20px; border-radius: 20px; }
+        .side-card h3 { margin-top: 6px; font-size: 20px; }
+        .side-card p { margin-top: 6px; color: var(--muted); font-size: 14px; }
+        .profile-head { display: flex; align-items: center; gap: 12px; }
+        .profile-avatar {
+            display: grid;
+            width: 52px;
+            height: 52px;
+            flex: none;
+            place-items: center;
+            color: #fff;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--teal), var(--rose));
+            box-shadow: var(--soft-shadow);
+            font-size: 20px;
+            font-weight: 900;
+        }
+        .profile-name { font-size: 18px; font-weight: 800; }
+        .profile-handle { color: var(--muted); font-size: 13px; }
+        .profile-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .profile-links a {
+            padding: 5px 11px;
+            color: var(--ink);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.66);
+            font-size: 13px;
+            font-weight: 700;
+            transition: border-color 0.2s ease, color 0.2s ease;
+        }
+        .profile-links a:hover { color: var(--teal-dark); border-color: rgba(15, 118, 110, 0.4); }
+        .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .tag-cloud span { padding: 4px 10px; font-size: 13px; }
+        .side-card .button { width: 100%; margin-top: 14px; }
+        .secret-entry { color: inherit; cursor: default; }
+        .secret-entry:hover { color: inherit; }
+        footer { color: var(--muted); }
+
+        @media (prefers-color-scheme: dark) {
+            .tag, .tag-cloud span { color: #5eead4; background: rgba(20, 184, 166, 0.16); }
+            .profile-links a { background: rgba(255, 255, 255, 0.06); }
+            .quote-tile { background: rgba(30, 41, 59, 0.94); }
+            .home-post h4, .project-links a, .project-body h3 a:hover, .profile-links a:hover { color: var(--teal); }
+        }
+        [data-theme="dark"] .tag,
+        [data-theme="dark"] .tag-cloud span { color: #5eead4; background: rgba(20, 184, 166, 0.16); }
+        [data-theme="dark"] .profile-links a { background: rgba(255, 255, 255, 0.06); }
+        [data-theme="dark"] .quote-tile { background: rgba(30, 41, 59, 0.94); }
+        [data-theme="dark"] .home-post h4,
+        [data-theme="dark"] .project-links a { color: var(--teal); }
+
+        @media (max-width: 1020px) {
+            .hero-bento { grid-template-columns: 1fr; padding: 34px 28px 28px; }
+            .blog-layout { grid-template-columns: 1fr; }
+            .blog-side { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .blog-side .profile-card { grid-column: 1 / -1; }
+        }
+        @media (max-width: 860px) {
+            .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .project-card.featured { grid-column: 1 / -1; }
+            .section-head { align-items: flex-start; flex-direction: column; gap: 6px; }
+        }
+        @media (max-width: 620px) {
+            .hero-bento { padding: 26px 18px 22px; }
+            .hero-stats { grid-template-columns: 1fr; }
+            .project-grid, .post-grid, .blog-side { grid-template-columns: 1fr; }
+            .project-card.featured .project-cover { height: 186px; }
+            .project-card.featured .cover-glyph { font-size: 64px; }
+            .project-card.featured .project-body h3 { font-size: 22px; }
+        }
+    </style>
 </head>
 <body>
     <div class="page-shell">
-        <header class="content-hero" id="top">
+        <header class="blog-hero" id="top">
             <nav class="site-nav" aria-label="主导航">
                 <a class="brand" href="index.html">陈同学的秘密花园</a>
                 <ul>
-                    <li><a href="index.html">主页</a></li>
+                    <li><a href="#projects">项目</a></li>
+                    <li><a href="#blog">博客</a></li>
                     <li><a href="self.html">关于我</a></li>
                     <li><a href="view.html">诗与远方</a></li>
-                    <li><a href="zzu.html">我与 ZZU</a></li>
-                    <li><a href="love.html">这就是爱</a></li>
-                    <li><a href="memory.html">回忆录</a></li>
                     <li><a href="board.html">留言树洞</a></li>
-                    <li><a href="last.html">写在最后</a></li>
-                    <li><button class="theme-toggle" onclick="toggleTheme()" aria-label="切换暗色模式">🌙</button></li>
+                    <li><button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="切换暗色模式">🌙</button></li>
                 </ul>
             </nav>
-            <div>
-                <p class="eyebrow">Home</p>
-                <h1>主页</h1>
-                <p>把站点的内容整理成几个入口：关于我、校园、风景、回忆和留言。</p>
-                <div class="hero-actions">
-                    <a class="button primary" href="index.html">回到首页</a>
-                    <a class="button ghost" href="board.html">去留言</a>
-                    <a class="button ghost" id="heroPostBtn" href="#" style="display:none;">发帖 / 新建帖子</a>
+
+            <div class="hero-bento">
+                <div class="hero-intro">
+                    <p class="eyebrow">Projects &amp; Blog</p>
+                    <h1>把喜欢的事，<br>一件件做出来。</h1>
+                    <p class="hero-copy">你好，我是陈同学。这里是我做过的个人项目和写下的文字，也记录着学习、生活与慢慢变好的过程。</p>
+                    <div class="hero-actions">
+                        <a class="button primary" href="#projects">浏览项目</a>
+                        <a class="button ghost" href="#blog">阅读博客</a>
+                    </div>
+                </div>
+
+                <div class="hero-tiles">
+                    <article class="hero-tile quote-tile">
+                        <span class="tile-label">今日签</span>
+                        <blockquote id="dailyQuoteText">正在生成今日签……</blockquote>
+                        <small class="tile-meta" id="dailyQuoteMeta">每天自动刷新一次</small>
+                    </article>
+                    <div class="hero-stats">
+                        <article class="hero-tile stat-tile">
+                            <span class="tile-label">Projects</span>
+                            <strong id="statProjects">--</strong>
+                            <small class="tile-meta">个项目</small>
+                        </article>
+                        <article class="hero-tile stat-tile">
+                            <span class="tile-label">Posts</span>
+                            <strong id="statPosts">--</strong>
+                            <small class="tile-meta">篇文章</small>
+                        </article>
+                        <article class="hero-tile stat-tile">
+                            <span class="tile-label">Visits</span>
+                            <strong id="statVisits">--</strong>
+                            <small class="tile-meta">次访问</small>
+                        </article>
+                    </div>
                 </div>
             </div>
         </header>
-        <main>
-            <div class="user-bar" id="userBar">
-                <div class="user-bar-left" id="userBarLeft">
-                    <span id="userBarGuest">欢迎访问</span>
-                </div>
-                <div class="user-bar-right" id="userBarRight">
-                    <button class="btn-ghost-sm" id="authBtn" onclick="openAuthModal()">登录 / 注册</button>
-                </div>
-            </div>
 
-            <section class="panel" id="aiSection">
-                <div class="section-heading">
-                    <p class="section-kicker">AI</p>
-                    <h2>AI 智能助手</h2>
-                    <p class="status-text">登录后即可使用 Agnes AI 智能问答，API Key 已由后端安全配置。</p>
+        <main>
+            <section class="home-section" id="projects">
+                <div class="section-head">
+                    <div>
+                        <p class="section-kicker">Projects</p>
+                        <h2>精选项目</h2>
+                    </div>
+                    <p class="section-note">从想法到上线，每一个都是一次练习。</p>
                 </div>
-                <div class="daily-quote-card">
-                    <p class="section-kicker">Daily Quote</p>
-                    <blockquote id="dailyQuoteText">正在生成今日 AI 签……</blockquote>
-                    <p class="status-text" id="dailyQuoteMeta">每天自动刷新一次</p>
-                </div>
-                <div class="ai-grid">
-                    <textarea id="aiPrompt" placeholder="想问什么？" style="min-height:140px;"></textarea>
-                    <button type="button" class="button primary" onclick="handleAiChat()">发送</button>
-                    <button type="button" class="button ghost" onclick="handleAiTest()">测试你好</button>
-                    <p id="aiStatus" class="status-text"></p>
-                    <div id="aiAnswer" class="ai-answer"></div>
+                <div class="project-grid" id="projectGrid" aria-live="polite">
+                    <p class="empty-note">正在加载项目……</p>
                 </div>
             </section>
 
-            <section class="panel" id="postSection">
-                <div class="section-heading">
-                    <p class="section-kicker">Blog</p>
-                    <h2>帖子列表</h2>
-                    <p id="postStatus" class="status-text">正在加载帖子……</p>
+            <section class="home-section" id="blog">
+                <div class="blog-layout">
+                    <div class="blog-main panel" id="postSection">
+                        <div class="section-head">
+                            <div>
+                                <p class="section-kicker">Blog</p>
+                                <h2>最新文章</h2>
+                            </div>
+                            <p class="status-text" id="postStatus">正在加载文章……</p>
+                        </div>
+                        <div class="post-grid" id="posts"></div>
+                    </div>
+
+                    <aside class="blog-side">
+                        <div class="panel side-card profile-card">
+                            <div class="profile-head">
+                                <span class="profile-avatar">陈</span>
+                                <div>
+                                    <p class="profile-name">陈同学</p>
+                                    <span class="profile-handle">this is my secret garden</span>
+                                </div>
+                            </div>
+                            <p>在 ZZU 读书，写代码、听歌、看风景，也收藏有意义的瞬间。</p>
+                            <div class="profile-links">
+                                <a href="https://github.com/cclyyds666" target="_blank" rel="noopener noreferrer">GitHub</a>
+                                <a href="self.html">关于我</a>
+                                <a href="view.html">诗与远方</a>
+                            </div>
+                        </div>
+
+                        <div class="panel side-card">
+                            <p class="section-kicker">Tags</p>
+                            <h3>常写方向</h3>
+                            <div class="tag-cloud">
+                                <span>前端开发</span>
+                                <span>Node.js</span>
+                                <span>校园生活</span>
+                                <span>摄影</span>
+                                <span>随笔</span>
+                            </div>
+                        </div>
+
+                        <div class="panel side-card">
+                            <p class="section-kicker">Guestbook</p>
+                            <h3>留言树洞</h3>
+                            <p>路过的话，留句话再走吧。</p>
+                            <a class="button ghost side-btn" href="board.html">去留言</a>
+                        </div>
+                    </aside>
                 </div>
-                <div id="posts"></div>
             </section>
         </main>
+
         <footer>
             <p>愿这里一直保存热爱、真诚和慢慢变好的自己。</p>
-            <p>&copy; 2026 Made by Ccl &nbsp;|&nbsp; 本站累计访问 <span id="visitCount">--</span> 次<br><span id="backendStatus" class="status-text"></span></p>
+            <p>&copy; 2026 Made by <a class="secret-entry" href="homee.html" aria-label="Made by Ccl">Ccl</a> &nbsp;|&nbsp; 本站累计访问 <span id="visitCount">--</span> 次<br><span id="backendStatus" class="status-text"></span></p>
         </footer>
     </div>
 
-    <div class="modal-overlay hidden" id="authModal">
-        <div class="modal-content">
-            <button class="close-modal" onclick="closeAuthModal()">✕</button>
-            <h2 id="authTitle">登录</h2>
-            <div class="auth-tabs">
-                <button class="auth-tab active" id="loginTab" onclick="switchAuthTab('login')">登录</button>
-                <button class="auth-tab" id="registerTab" onclick="switchAuthTab('register')">注册</button>
-            </div>
-            <div id="loginForm">
-                <input type="text" id="loginUsername" placeholder="用户名" autocomplete="username">
-                <input type="password" id="loginPassword" placeholder="密码" autocomplete="current-password">
-                <button type="button" onclick="handleLogin()">登录</button>
-                <p id="authError" class="status-text" style="margin-top:10px;color:var(--rose);"></p>
-            </div>
-            <div id="registerForm" style="display:none;">
-                <input type="text" id="registerUsername" placeholder="用户名" autocomplete="username">
-                <input type="password" id="registerPassword" placeholder="密码" autocomplete="new-password">
-                <button type="button" onclick="handleRegister()">注册</button>
-                <p id="registerError" class="status-text" style="margin-top:10px;color:var(--rose);"></p>
-            </div>
-        </div>
-    </div>
-
-    <div class="modal-overlay hidden" id="editorModal">
-        <div class="modal-content">
-            <button class="close-modal" onclick="closeEditorModal()">✕</button>
-            <h2>发布新帖子</h2>
-            <input type="text" id="postTitle" placeholder="标题">
-            <textarea id="postContent" placeholder="内容（支持 Markdown；图片会自动压缩后嵌入）" style="min-height:180px;"></textarea>
-            <input type="file" id="postImages" accept="image/*" multiple style="display:none;">
-            <div style="display:flex;gap:8px;margin-top:8px;">
-                <button type="button" class="button ghost" onclick="document.getElementById('postImages').click()" style="flex:1;">📷 添加图片</button>
-                <button type="button" class="button primary" onclick="handleCreatePost()" style="flex:1;">发布</button>
-            </div>
-            <div class="image-preview-grid" id="imagePreviewGrid"></div>
-            <p class="status-text" style="margin-top:8px;">最多 5 张，单张原图 ≤ 8MB，上传时自动压缩。过大时会提示减少图片。</p>
-            <p id="editorError" class="status-text" style="margin-top:10px;color:var(--rose);"></p>
-        </div>
-    </div>
-
-    <div class="modal-overlay hidden" id="profileModal">
-        <div class="modal-content">
-            <button class="close-modal" onclick="closeProfileModal()">✕</button>
-            <h2>修改个人资料</h2>
-            <input type="text" id="profileNickname" placeholder="昵称（1-24 个字符）">
-            <input type="text" id="profileAvatar" placeholder="Gravatar 头像 URL（可选）">
-            <button type="button" onclick="handleUpdateProfile()">保存</button>
-            <p id="profileError" class="status-text" style="margin-top:10px;color:var(--rose);"></p>
-            <p class="status-text" style="margin-top:8px;">头像使用 <a href="https://gravatar.com" target="_blank" rel="noopener noreferrer" style="color:var(--teal);text-decoration:underline;">Gravatar</a>，填入你的 Gravatar 邮箱对应的头像 URL 即可。</p>
-        </div>
-    </div>
-
-    <aside class="side-photo" aria-label="装饰图片"><img src="image/ban.jpg" alt="班级网站装饰图"></aside>
     <a class="floating-return" href="#top" aria-label="回到顶部"><img src="image/su7.jpg" alt="回到顶部"><span>TOP</span></a>
 
     <!-- 网易云音乐浮动播放器 -->
@@ -145,10 +437,281 @@
     </div>
     <button class="music-player-toggle" id="musicToggle" onclick="toggleMusicPlayer()" aria-label="打开音乐播放器">音乐</button>
 
-        <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="site-app.js"></script>
-    <script src="site-visit.js"></script>
-    <script>initSiteApp({ enableAi: true });</script>
+    <script>
+        const API_BASE_URL = window.SITE_API_BASE_URL || 'https://cclyyds666-personal-site-h8kk.onrender.com';
+        const PROJECTS_URL = 'projects.json';
+        const FALLBACK_DAILY_QUOTE = '愿你今天也能把普通日子，过成一首温柔的小诗。';
+        const ALLOWED_ACCENTS = ['teal', 'rose', 'violet', 'gold'];
+
+        function apiUrl(path) { return `${API_BASE_URL}${path}`; }
+        async function requestJson(path, options = {}) {
+            const { headers: optHeaders, ...restOptions } = options;
+            const headers = { 'Content-Type': 'application/json', ...optHeaders };
+            const res = await fetch(apiUrl(path), { headers, ...restOptions });
+            const text = await res.text();
+            let data = {};
+            try { data = text ? JSON.parse(text) : {}; }
+            catch { throw new Error(res.ok ? '响应格式错误' : '服务暂时不可用'); }
+            if (!res.ok) throw new Error(data.message || '请求失败');
+            return data;
+        }
+
+        // ===== 暗色模式 =====
+        (function initTheme() {
+            if (localStorage.getItem('theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                const btn = document.getElementById('themeToggle');
+                if (btn) btn.textContent = '☀️';
+            }
+        })();
+        function toggleTheme() {
+            const el = document.documentElement;
+            const isDark = el.getAttribute('data-theme') === 'dark';
+            el.setAttribute('data-theme', isDark ? '' : 'dark');
+            localStorage.setItem('theme', isDark ? 'light' : 'dark');
+            document.querySelectorAll('.theme-toggle').forEach(btn => btn.textContent = isDark ? '🌙' : '☀️');
+        }
+
+        // ===== 网易云音乐播放器 =====
+        const MUSIC_PLAYLISTS = ['505947676','2829943735','7798675920','3186551043','24381616','6019834604','19781804412','2576795753','8784364879','10498497628','9050648965','4937707262'];
+        function seededRandom(seed) {
+            let t = seed + 0x6D2B79F5;
+            t = Math.imul(t ^ (t >>> 15), t | 1);
+            t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        }
+        function getTodayPlaylistId() {
+            const today = new Date();
+            const seed = today.getFullYear() * 10000 + (today.getMonth() + 1) * 100 + today.getDate();
+            return MUSIC_PLAYLISTS[Math.floor(seededRandom(seed) * MUSIC_PLAYLISTS.length)];
+        }
+        function toggleMusicPlayer() {
+            window.open('https://music.163.com/outchain/player?type=0&id=' + getTodayPlaylistId() + '&auto=1&height=66', 'siteMusicPlayer', 'width=360,height=120,menubar=no,toolbar=no,location=no,status=no');
+        }
+        function toggleMusicCollapse() {
+            document.getElementById('musicPlayerFloat').classList.toggle('collapsed');
+        }
+
+        // ===== 今日签 =====
+        async function loadDailyQuote() {
+            const quoteEl = document.getElementById('dailyQuoteText');
+            const metaEl = document.getElementById('dailyQuoteMeta');
+            try {
+                const data = await requestJson('/api/ai/daily-quote');
+                quoteEl.textContent = '“' + (data.quote || FALLBACK_DAILY_QUOTE) + '”';
+                metaEl.textContent = data.cached ? '今日签已缓存，明天自动刷新' : '今日签已生成，明天自动刷新';
+            } catch {
+                quoteEl.textContent = '“' + FALLBACK_DAILY_QUOTE + '”';
+                metaEl.textContent = '今日签暂用默认文案';
+            }
+        }
+
+        // ===== 项目（数据来自 projects.json） =====
+        function projectLinkEl(tag, href, text, className) {
+            const el = document.createElement(href ? 'a' : 'span');
+            if (href) {
+                el.href = href;
+                el.target = '_blank';
+                el.rel = 'noopener noreferrer';
+            }
+            if (className) el.className = className;
+            el.textContent = text;
+            return el;
+        }
+
+        function renderProjectCard(item) {
+            const card = document.createElement('article');
+            card.className = 'project-card' + (item.featured ? ' featured' : '');
+
+            const accent = ALLOWED_ACCENTS.includes(item.accent) ? item.accent : 'teal';
+            const cover = document.createElement(item.link ? 'a' : 'div');
+            cover.className = 'project-cover accent-' + accent;
+            if (item.link) {
+                cover.href = item.link;
+                cover.target = '_blank';
+                cover.rel = 'noopener noreferrer';
+            }
+            if (item.image) {
+                const img = document.createElement('img');
+                img.src = item.image;
+                img.alt = item.title || '项目封面';
+                img.loading = 'lazy';
+                cover.appendChild(img);
+            }
+            const glyph = document.createElement('span');
+            glyph.className = 'cover-glyph';
+            glyph.textContent = item.glyph || (item.title || 'P').slice(0, 1);
+            cover.appendChild(glyph);
+            if (item.status) {
+                const status = document.createElement('span');
+                status.className = 'cover-status';
+                status.textContent = item.status;
+                cover.appendChild(status);
+            }
+            card.appendChild(cover);
+
+            const body = document.createElement('div');
+            body.className = 'project-body';
+
+            if (Array.isArray(item.tags) && item.tags.length) {
+                const tags = document.createElement('div');
+                tags.className = 'project-tags';
+                item.tags.forEach(tag => {
+                    const tagEl = document.createElement('span');
+                    tagEl.className = 'tag';
+                    tagEl.textContent = tag;
+                    tags.appendChild(tagEl);
+                });
+                body.appendChild(tags);
+            }
+
+            const heading = document.createElement('h3');
+            if (item.link) {
+                const titleLink = document.createElement('a');
+                titleLink.href = item.link;
+                titleLink.target = '_blank';
+                titleLink.rel = 'noopener noreferrer';
+                titleLink.textContent = item.title || '未命名项目';
+                heading.appendChild(titleLink);
+            } else {
+                heading.textContent = item.title || '未命名项目';
+            }
+            body.appendChild(heading);
+
+            const summary = document.createElement('p');
+            summary.className = 'project-summary';
+            summary.textContent = item.summary || '';
+            body.appendChild(summary);
+
+            const foot = document.createElement('div');
+            foot.className = 'project-foot';
+            const year = document.createElement('span');
+            year.className = 'project-year';
+            year.textContent = item.year || '';
+            foot.appendChild(year);
+
+            const links = document.createElement('div');
+            links.className = 'project-links';
+            if (item.repo) links.appendChild(projectLinkEl('a', item.repo, '源码', ''));
+            if (item.link) links.appendChild(projectLinkEl('a', item.link, '查看项目 →', ''));
+            foot.appendChild(links);
+            body.appendChild(foot);
+
+            card.appendChild(body);
+            return card;
+        }
+
+        async function loadProjects() {
+            const grid = document.getElementById('projectGrid');
+            const statEl = document.getElementById('statProjects');
+            try {
+                const res = await fetch(PROJECTS_URL, { cache: 'no-store' });
+                if (!res.ok) throw new Error('projects.json ' + res.status);
+                const data = await res.json();
+                const items = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
+                statEl.textContent = items.length;
+                if (!items.length) {
+                    grid.innerHTML = '<p class="empty-note">还没有项目，正在准备下一个。</p>';
+                    return;
+                }
+                grid.replaceChildren(...items.map(renderProjectCard));
+            } catch {
+                grid.innerHTML = '<p class="empty-note">项目列表加载失败，请稍后刷新重试。</p>';
+            }
+        }
+
+        // ===== 最新文章 =====
+        function excerptOf(content, max = 96) {
+            const plain = String(content || '')
+                .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+                .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+                .replace(/[#>*`_~\-]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return plain.length > max ? plain.slice(0, max) + '…' : plain;
+        }
+
+        function renderPostCard(post) {
+            const article = document.createElement('article');
+            article.className = 'post home-post';
+            const date = document.createElement('time');
+            date.dateTime = post.createdAt || '';
+            date.textContent = post.createdAt ? new Date(post.createdAt).toLocaleDateString('zh-CN') : '';
+            const title = document.createElement('h4');
+            title.textContent = post.title;
+            const excerpt = document.createElement('p');
+            excerpt.textContent = excerptOf(post.content) || '（暂无摘要）';
+            const meta = document.createElement('small');
+            meta.textContent = '作者：' + (post.author || '匿名') + ' · ' + (post.createdAt ? new Date(post.createdAt).toLocaleString('zh-CN') : '');
+            article.append(date, title, excerpt, meta);
+            return article;
+        }
+
+        async function loadPosts() {
+            const postsDiv = document.getElementById('posts');
+            const statusEl = document.getElementById('postStatus');
+            const statEl = document.getElementById('statPosts');
+            statusEl.textContent = '正在加载文章……';
+            try {
+                const data = await requestJson('/api/posts?limit=6');
+                const posts = Array.isArray(data) ? data : (data.items || []);
+                if (data.total !== undefined) statEl.textContent = data.total;
+                postsDiv.replaceChildren(...posts.map(renderPostCard));
+                statusEl.textContent = posts.length
+                    ? `共 ${data.total !== undefined ? data.total : posts.length} 篇文章，展示最新 ${posts.length} 篇`
+                    : '还没有文章，登录后发布第一篇吧。';
+            } catch {
+                postsDiv.innerHTML = '<p class="empty-note">文章服务暂未连接，静态内容仍可正常浏览。</p>';
+                statusEl.textContent = '暂未连接到动态服务。';
+            }
+        }
+
+        // ===== 后端唤醒与访问统计 =====
+        let backendReady = false;
+        function setBackendStatus(message) {
+            const el = document.getElementById('backendStatus');
+            if (el) el.textContent = message || '';
+        }
+        async function waitForBackend() {
+            if (backendReady) return true;
+            for (let attempt = 1; attempt <= 12; attempt += 1) {
+                try {
+                    const res = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
+                    if (res.ok) {
+                        backendReady = true;
+                        setBackendStatus('');
+                        return true;
+                    }
+                } catch { /* keep trying */ }
+                setBackendStatus(`后端唤醒中，请稍候…（第 ${attempt}/12 次，Render 冷启动约 30–60 秒）`);
+                await new Promise(resolve => setTimeout(resolve, 2500));
+            }
+            setBackendStatus('后端暂时不可用，稍后刷新即可恢复。静态内容仍可浏览。');
+            return false;
+        }
+
+        async function loadVisitCount() {
+            try {
+                const data = await requestJson('/api/visits/count');
+                document.getElementById('statVisits').textContent = data.total;
+                document.getElementById('visitCount').textContent = data.total;
+            } catch { /* ignore */ }
+        }
+        async function recordVisit() {
+            try {
+                await requestJson('/api/visit', { method: 'POST', body: JSON.stringify({ path: window.location.pathname || '/' }) });
+            } catch { /* ignore */ }
+        }
+
+        // ===== Init =====
+        (async function init() {
+            loadProjects();
+            await waitForBackend();
+            loadDailyQuote();
+            loadPosts();
+            await recordVisit();
+            await loadVisitCount();
+        })();
+    </script>
 </body>
 </html>

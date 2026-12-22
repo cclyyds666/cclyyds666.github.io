@@ -13,6 +13,12 @@
 | `docs/project-plan.md` | 工程说明与维护记录 |
 | `src/` | 已废弃的旧后端拷贝，请勿继续改 |
 
+## 首页说明
+
+- `render-backend/public/index.html` 是项目博客型首页，项目卡片数据来自 `render-backend/public/projects.json`（字段：`id/title/glyph/accent/featured/status/year/summary/tags/link/repo/image`）。
+- 原完整主页（AI 助手、登录注册、发帖）保留在 `render-backend/public/homee.html`；首页页脚版权文字里的 `Ccl` 是隐藏入口，点击即可进入。
+- 隐藏入口只是不显眼，GitHub Pages 为公开静态站，`homee.html` 仍可被直接访问。
+
 ## 本地开发
 
 ```bash

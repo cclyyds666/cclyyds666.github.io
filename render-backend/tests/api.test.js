@@ -163,8 +163,17 @@ describe('personal site API', () => {
     db.close();
   });
 
-  it('serves the current frontend entry page', async () => {
+  it('serves the project blog homepage at the root', async () => {
     const res = await request(app).get('/');
+
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('id="projectGrid"');
+    expect(res.text).toContain('projects.json');
+    expect(res.text).toContain('href="homee.html"');
+  });
+
+  it('serves the full homepage at /homee.html', async () => {
+    const res = await request(app).get('/homee.html');
 
     expect(res.status).toBe(200);
     expect(res.text).toContain('id="postSection"');

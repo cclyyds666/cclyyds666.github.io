@@ -209,3 +209,44 @@
 - 全站导航“主页”指向 index
 - 列表摘要仍不带大图；点击「展开全文 / 查看图片」请求 `/api/posts/:id` 显示完整图文
 - 测试 18 项通过
+
+---
+
+## 实施计划：项目博客型首页 + 隐藏入口保留原主页（2026-12-23）
+
+### 问题
+
+希望 `cclyyds666.github.io` 根路径从「完整个人主页」改为「项目 + 博客」展示型首页，同时原来的完整主页（AI 助手、登录注册、发帖）仍可访问。
+
+### 方案
+
+1. 新的 `index.html` 改为项目博客首页：便当盒 Hero（今日签、项目/文章/访问统计）+ `projects.json` 驱动的项目卡片网格 + 最新文章双栏 + 侧栏简介；项目数据独立放 `projects.json`，方便增删改查。
+2. 原统一主页（`site-app.js` + AI + 帖子 + 登录/发帖弹窗 + 音乐播放器）原样迁到 `homee.html`，作为「完整主页」。
+3. 页脚版权文字中的 `Ccl` 是隐藏入口，样式与普通文字一致，点击进入 `homee.html`。
+4. 新首页沿用全站 `st.css` 配色与暗色模式，自带后端唤醒轮询（`#backendStatus`）与访问统计（`#statVisits` / `#visitCount`），复用 `/api/health`、`/api/visit`、`/api/visits/count`、`/api/ai/daily-quote`、`/api/posts`。
+
+### 涉及文件
+
+- `render-backend/public/index.html`
+- `render-backend/public/homee.html`
+- `render-backend/public/projects.json`（新增）
+- `render-backend/tests/api.test.js`（入口页断言更新）
+- `README.md`
+- `docs/project-plan.md`、`render-backend/docs/project-plan.md`
+
+### 验证
+
+- `cd render-backend && npm test`
+- 桌面 / 移动端本地渲染检查（亮色与暗色）
+- 页脚 `Ccl` 可进入 `homee.html`；`homee.html` 保留 AI 与帖子功能
+
+### 状态
+
+- [x] 已实现并测试
+
+### 结果摘要
+
+- `index.html` 为项目博客首页，项目数据来自 `projects.json`
+- `homee.html` 为原完整主页，页脚 `Ccl` 为隐藏入口
+- 新首页复用后端唤醒与访问统计逻辑
+- 测试 19 项通过

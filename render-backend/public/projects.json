@@ -1,0 +1,45 @@
+{
+  "updatedAt": "2026-12-23",
+  "items": [
+    {
+      "id": "secret-garden",
+      "title": "陈同学的秘密花园",
+      "glyph": "园",
+      "accent": "teal",
+      "featured": true,
+      "status": "已上线",
+      "year": "2026",
+      "summary": "个人主页、博客与留言树洞一体化的小站：支持注册登录、Markdown 发帖配图、留言与访问统计，静态前端托管在 GitHub Pages，动态接口部署在 Render。",
+      "tags": ["HTML", "CSS", "JavaScript", "Node.js", "Express", "PostgreSQL"],
+      "link": "https://cclyyds666.github.io",
+      "repo": "https://github.com/cclyyds666/cclyyds666.github.io",
+      "image": ""
+    },
+    {
+      "id": "site-api",
+      "title": "personal-site-api",
+      "glyph": "API",
+      "accent": "rose",
+      "status": "运行中",
+      "year": "2026",
+      "summary": "站点背后的后端服务：Express 5 接口、JWT 鉴权、帖子与留言管理、访问统计，数据落在 Neon PostgreSQL，启动时自动执行幂等迁移。",
+      "tags": ["Express 5", "PostgreSQL", "JWT", "Render"],
+      "link": "https://cclyyds666-personal-site-h8kk.onrender.com/api/health",
+      "repo": "https://github.com/cclyyds666/cclyyds666.github.io/tree/main/render-backend",
+      "image": ""
+    },
+    {
+      "id": "ai-assistant",
+      "title": "AI 智能助手 & 每日签",
+      "glyph": "AI",
+      "accent": "violet",
+      "status": "已上线",
+      "year": "2026",
+      "summary": "登录后可以和站点里的 AI 助手聊聊，每天首页还会自动生成一句温柔的今日签；接口密钥只保存在服务端环境变量里。",
+      "tags": ["AI 接口", "服务端代理", "每日缓存"],
+      "link": "https://cclyyds666.github.io",
+      "repo": "https://github.com/cclyyds666/cclyyds666.github.io/tree/main/render-backend/src",
+      "image": ""
+    }
+  ]
+}
