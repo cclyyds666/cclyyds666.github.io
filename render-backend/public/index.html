@@ -187,30 +187,51 @@
         .project-links a:hover,
         .project-links button:hover { text-decoration: underline; }
         .project-links button {
+            display: inline;
+            min-height: 0;
             padding: 0;
+            color: var(--teal-dark);
             border: 0;
+            border-radius: 0;
             background: none;
+            box-shadow: none;
             font: inherit;
             font-weight: 800;
             cursor: pointer;
+            transition: none;
         }
+        .project-links button:hover { transform: none; }
         button.project-cover {
+            display: flex;
             width: 100%;
+            min-height: 0;
+            justify-content: flex-start;
+            padding: 16px;
             border: 0;
+            border-radius: 0;
             font: inherit;
             text-align: left;
             cursor: pointer;
+            transition: none;
         }
+        button.project-cover:hover { transform: none; }
         .project-title-btn {
+            display: inline;
+            min-height: 0;
+            justify-content: flex-start;
             padding: 0;
             color: inherit;
             border: 0;
+            border-radius: 0;
             background: none;
+            box-shadow: none;
             font: inherit;
+            font-weight: inherit;
             text-align: left;
             cursor: pointer;
+            transition: none;
         }
-        .project-title-btn:hover { color: var(--teal-dark); }
+        .project-title-btn:hover { color: var(--teal-dark); transform: none; }
         .empty-note {
             grid-column: 1 / -1;
             padding: 28px;
