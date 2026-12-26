@@ -374,7 +374,8 @@ describe('personal site API', () => {
     expect(res.text).toContain('id="projectGrid"');
     expect(res.text).toContain('id="readerModal"');
     expect(res.text).toContain('id="galleryModal"');
-    expect(res.text).toContain('projects.json');
+    expect(res.text).toContain('id="portfolioGrid"');
+    expect(res.text).not.toContain('projects.json');
     expect(res.text).toContain('href="homee.html"');
   });
 
@@ -722,6 +723,9 @@ describe('personal site API', () => {
     expect(manage.text).toContain('id="loginForm"');
     expect(manage.text).toContain('id="photoDrop"');
     expect(manage.text).toContain('id="photoSection"');
+    expect(manage.text).toContain('id="fSection"');
+    expect(manage.text).toContain('id="fRole"');
+    expect(manage.text).toContain('id="fImageAlt"');
 
     const home = await request(app).get('/');
     expect(home.text).not.toContain('/manage');

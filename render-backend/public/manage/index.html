@@ -89,7 +89,7 @@
     }
     .brand h1 { font-size: 22px; letter-spacing: 0.01em; }
     .brand p { color: var(--muted); font-size: 13px; }
-    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .top-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; overflow-wrap: anywhere; }
     .server-pill {
       display: inline-flex;
       align-items: center;
@@ -312,6 +312,7 @@
       padding-bottom: 18px;
       border-bottom: 1px dashed var(--line);
     }
+    .editor-head > div { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
     .editor-head h2 { font-size: 21px; line-height: 1.35; }
     .preview-card {
       position: relative;
@@ -562,10 +563,11 @@
     [hidden] { display: none !important; }
 
     @media (max-width: 860px) {
-      .workspace { grid-template-columns: 1fr; }
+      .workspace { grid-template-columns: minmax(0, 1fr); }
       .side { position: static; }
       .project-list { max-height: 260px; }
-      .grid { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .field, .field input, .field textarea, .field select { min-width: 0; }
       .editor { padding: 20px 16px 22px; }
       .auth-panel { padding: 28px 22px; }
     }
@@ -656,6 +658,17 @@
               <input id="fTitle" maxlength="80" placeholder="展示在卡片上的标题" required>
             </label>
             <label class="field">
+              <span>首页分区</span>
+              <select id="fSection">
+                <option value="embedded">嵌入式项目</option>
+                <option value="other">其他项目</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>本人职责</span>
+              <input id="fRole" maxlength="48" placeholder="如 视觉定位与硬件联调">
+            </label>
+            <label class="field">
               <span>封面大字<small>没配图时显示</small></span>
               <input id="fGlyph" maxlength="6" placeholder="如 园 / API">
             </label>
@@ -673,11 +686,11 @@
               <input id="fStatus" maxlength="24" placeholder="如 已上线 / 运行中">
             </label>
             <label class="field">
-              <span>年份</span>
-              <input id="fYear" maxlength="12" placeholder="如 2026">
+              <span>项目时间</span>
+              <input id="fYear" maxlength="32" placeholder="如 2025.05 至 2026.11">
             </label>
             <label class="field">
-              <span>排序<small>越小越靠前</small></span>
+              <span>分区内排序<small>越小越靠前</small></span>
               <input id="fSortOrder" type="number" min="0" max="9999" value="0">
             </label>
             <label class="field check-field">
@@ -692,8 +705,8 @@
           </label>
 
           <label class="field">
-            <span>技术栈标签<small>用逗号分隔</small></span>
-            <input id="fTags" placeholder="Node.js, Express, PostgreSQL">
+            <span>技术栈标签<small>用逗号分隔，最多 12 个</small></span>
+            <input id="fTags" placeholder="Python, MaixCAM, UART">
           </label>
 
           <div class="grid">
@@ -710,6 +723,11 @@
           <label class="field">
             <span>封面图<small>可选，http(s) 地址或站内路径如 image/cover.jpg</small></span>
             <input id="fImage" placeholder="留空则用大字封面">
+          </label>
+
+          <label class="field">
+            <span>封面说明<small>图片的替代文字</small></span>
+            <input id="fImageAlt" maxlength="120" placeholder="如 从相机到下位机的坐标传输流程图">
           </label>
 
           <label class="field">
@@ -874,7 +892,8 @@
         return;
       }
 
-      list.replaceChildren(...projects.map((project) => {
+      const bySection = [...projects].sort((a, b) => Number(b.portfolio) - Number(a.portfolio));
+      list.replaceChildren(...bySection.map((project) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'project-item' + (!creating && editingId === project.id ? ' active' : '');
@@ -892,7 +911,7 @@
 
         const meta = document.createElement('span');
         meta.className = 'project-item-meta';
-        meta.textContent = [project.status, project.year, project.sortOrder ? `排序 ${project.sortOrder}` : '']
+        meta.textContent = [project.portfolio ? '嵌入式' : '其他', `排序 ${project.sortOrder}`, project.status, project.year]
           .filter(Boolean).join(' · ') || project.id;
 
         main.append(title, meta);
@@ -910,6 +929,7 @@
     function blankProject() {
       return {
         id: '', title: '', glyph: '', accent: 'teal', featured: false,
+        portfolio: true, role: '', imageAlt: '',
         status: '', year: String(new Date().getFullYear()), summary: '', tags: [],
         link: '', repo: '', image: '', detail: '', sortOrder: nextSortOrder()
       };
@@ -928,6 +948,8 @@
       $('fId').value = project.id || '';
       $('fId').disabled = !creating;
       $('fTitle').value = project.title || '';
+      $('fSection').value = project.portfolio ? 'embedded' : 'other';
+      $('fRole').value = project.role || '';
       $('fGlyph').value = project.glyph || '';
       $('fAccent').value = ACCENTS.includes(project.accent) ? project.accent : 'teal';
       $('fStatus').value = project.status || '';
@@ -937,6 +959,7 @@
       $('fLink').value = project.link || '';
       $('fRepo').value = project.repo || '';
       $('fImage').value = project.image || '';
+      $('fImageAlt').value = project.imageAlt || '';
       $('fDetail').value = project.detail || '';
       $('fSortOrder').value = Number.isFinite(Number(project.sortOrder)) ? Number(project.sortOrder) : 0;
       $('fFeatured').checked = Boolean(project.featured);
@@ -952,6 +975,9 @@
       return {
         id: $('fId').value.trim().toLowerCase(),
         title: $('fTitle').value.trim(),
+        portfolio: $('fSection').value === 'embedded',
+        role: $('fRole').value.trim(),
+        imageAlt: $('fImageAlt').value.trim(),
         glyph: $('fGlyph').value.trim(),
         accent: $('fAccent').value,
         featured: $('fFeatured').checked,
@@ -1250,6 +1276,7 @@
         );
         project.image = data.item?.image || '';
         $('fImage').value = project.image;
+        project.imageAlt = $('fImageAlt').value = '';
         renderPhotoManager();
         toast(removing ? '已取消项目封面' : '已设为项目封面，刷新首页生效');
       } catch (error) {
@@ -1271,6 +1298,7 @@
         if (project.image && project.image === photo.url) {
           project.image = '';
           $('fImage').value = '';
+          project.imageAlt = $('fImageAlt').value = '';
         }
         renderPhotoManager();
         toast('照片已删除');
@@ -1688,6 +1716,13 @@
         }
         statusEl.textContent = error.message || '删除失败，请稍后重试。';
         statusEl.classList.add('error');
+      }
+    });
+
+    $('fImage').addEventListener('input', () => {
+      const original = currentProject();
+      if (original && $('fImage').value !== original.image && $('fImageAlt').value === original.imageAlt) {
+        $('fImageAlt').value = '';
       }
     });
 

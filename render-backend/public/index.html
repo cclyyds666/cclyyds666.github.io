@@ -273,7 +273,23 @@
             font-weight: 700;
         }
         .case-byline { color: var(--muted); font-size: 12px; font-weight: 400; }
-        .case-byline span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .case-byline span:last-child { font-variant-numeric: tabular-nums; }
+        .case-byline, .case-foot, .tag, .reader-meta, .project-year, .project-summary, .project-body h3 { overflow-wrap: anywhere; }
+        .case-card .project-cover { height: auto; align-items: center; justify-content: center; }
+        .case-card .cover-glyph { font-size: 36px; letter-spacing: 0; overflow-wrap: anywhere; }
+        .case-card .project-tags { align-content: flex-start; }
+        .case-stack, .reader-stack { display: flex; flex-direction: column; gap: 6px; }
+        .case-stack strong, .reader-stack strong { color: var(--muted); font-size: 12px; }
+        .reader-stack { margin: 0 0 18px; }
+        .case-stack:empty, .portfolio-grid:empty { display: none; }
+        .project-foot, .project-links { flex-wrap: wrap; }
+        .projects-status { margin-bottom: 10px; color: var(--muted); font-size: 14px; }
+        .projects-status button { margin-left: 10px; padding: 3px 8px; font-size: inherit; }
+        @media (min-width: 1031px) {
+            .case-card.featured { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+            .case-card.featured .case-diagram { width: 40%; }
+            .case-card.featured .case-body { min-width: 0; }
+        }
         .case-card h3 { margin-top: 6px; font-size: 21px; line-height: 1.45; overflow-wrap: anywhere; }
         .case-summary { flex: 1; margin: 10px 0 16px; font-size: 15px; line-height: 1.75; overflow-wrap: anywhere; }
         .case-foot { margin-top: 16px; border-top: 1px solid var(--line); min-height: 50px; }
@@ -972,6 +988,9 @@
                         <h2>嵌入式项目</h2>
                     </div>
                 </div>
+                <div id="projectStatus" class="projects-status" role="status" hidden>
+                    <span></span><button type="button" id="retryProjects">重新加载</button>
+                </div>
                 <div class="portfolio-grid" id="portfolioGrid" aria-live="polite">
                     <p class="empty-note">正在加载项目……</p>
                 </div>
@@ -982,7 +1001,7 @@
                             <div class="case-byline"><span></span><span></span></div>
                             <h3></h3>
                             <p class="case-summary"></p>
-                            <div class="project-tags"></div>
+                            <div class="case-stack"></div>
                             <div class="case-foot"><span></span><a class="case-link" aria-haspopup="dialog">项目详情 →</a></div>
                         </div>
                     </article>
@@ -1114,7 +1133,7 @@
     <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>
         const API_BASE_URL = window.SITE_API_BASE_URL || 'https://cclyyds666-personal-site-h8kk.onrender.com';
-        const PROJECTS_URL = 'projects.json';
+        const PROJECT_CACHE = 'site:public-projects:v2';
         const FALLBACK_DAILY_QUOTE = '愿你今天也能把普通日子，过成一首温柔的小诗。';
         const ALLOWED_ACCENTS = ['teal', 'rose', 'violet', 'gold'];
 
@@ -1181,30 +1200,64 @@
             }
         }
 
-        // 固定作品随 Pages 发布；其他项目和图集由后台维护。
+        // 两个分区都来自同一份公开项目列表，后台的删除和排序也直接生效。
         const portfolioGrid = document.getElementById('portfolioGrid');
         const moreProjects = document.getElementById('moreProjects');
         const caseCard = document.getElementById('caseCard');
-        let portfolio = [];
+        const projectStatus = document.getElementById('projectStatus');
+        const retryProjects = document.getElementById('retryProjects');
+        let projectItems = [];
         let activeCase = null;
+
+        function renderStack(tags, container, label = true) {
+            if (!tags?.length) return;
+            if (label) {
+                const heading = document.createElement('strong');
+                heading.textContent = '技术栈';
+                container.append(heading);
+            }
+            const list = document.createElement('div');
+            list.className = 'project-tags';
+            for (const name of tags) {
+                const tag = document.createElement('span');
+                tag.className = 'tag';
+                tag.textContent = name;
+                list.append(tag);
+            }
+            container.append(list);
+        }
+
+        function coverAlt(item) {
+            const photo = item.photos?.find(entry => entry.url === item.image);
+            return item.imageAlt || photo?.alt || photo?.caption || item.title;
+        }
 
         function renderCase(item) {
             const card = caseCard.content.firstElementChild.cloneNode(true);
+            card.classList.toggle('featured', Boolean(item.featured));
             const image = card.querySelector('img');
-            image.src = item.image;
-            image.alt = item.diagramAlt;
+            function useGlyph() {
+                const cover = document.createElement('div');
+                const accent = ALLOWED_ACCENTS.includes(item.accent) ? item.accent : 'teal';
+                cover.className = 'project-cover case-diagram accent-' + accent;
+                cover.setAttribute('aria-hidden', 'true');
+                const glyph = document.createElement('span');
+                glyph.className = 'cover-glyph';
+                glyph.textContent = item.glyph || item.title.slice(0, 1);
+                cover.append(glyph);
+                image.replaceWith(cover);
+            }
+            if (item.image) {
+                image.alt = coverAlt(item);
+                image.onerror = useGlyph;
+                image.src = projectImageUrl(item.image);
+            } else useGlyph();
             card.querySelector('.case-byline span').textContent = item.role;
             card.querySelector('.case-byline span:last-child').textContent = item.year;
             card.querySelector('h3').textContent = item.title;
             card.querySelector('.case-summary').textContent = item.summary;
             card.querySelector('.case-foot span').textContent = item.status;
-            const tags = card.querySelector('.project-tags');
-            for (const label of item.tags) {
-                const tag = document.createElement('span');
-                tag.className = 'tag';
-                tag.textContent = label;
-                tags.appendChild(tag);
-            }
+            renderStack(item.tags, card.querySelector('.case-stack'));
             const link = card.querySelector('.case-link');
             link.href = '#project/' + item.id;
             link.setAttribute('aria-label', item.title + '的项目详情');
@@ -1212,14 +1265,16 @@
         }
 
         function syncProjectHash() {
-            const item = portfolio.find(entry => location.hash === '#project/' + entry.id);
+            const item = projectItems.find(entry => location.hash === '#project/' + entry.id);
             if (!item) {
                 if (activeCase) closeReader();
                 return;
             }
             if (activeCase === item.id) return;
             activeCase = item.id;
-            const link = portfolioGrid.querySelector('a[href="#project/' + item.id + '"]');
+            if (!item.portfolio) moreProjects.open = true;
+            const link = item.portfolio ? portfolioGrid.querySelector('a[href="#project/' + item.id + '"]')
+                : document.querySelector('#projectGrid article[data-id="' + item.id + '"] .project-title-btn');
             if (link && link !== document.activeElement) {
                 link.closest('article').scrollIntoView({ block: 'center', behavior: 'instant' });
                 link.focus({ preventScroll: true });
@@ -1228,44 +1283,32 @@
         }
         window.addEventListener('hashchange', syncProjectHash);
 
-        function showProjects(catalog, online) {
-            const cases = catalog.portfolio || [];
-            const items = online ?? catalog.items ?? [];
-            const byId = new Map(items.map(item => [item.id, item]));
-            portfolio = cases.map(entry => {
-                const onlineEntry = byId.get(entry.id);
-                byId.delete(entry.id);
-                if (!onlineEntry) return entry;
-                return {
-                    ...entry,
-                    photos: onlineEntry.photos,
-                    detail: onlineEntry.detail || entry.detail,
-                    link: onlineEntry.link,
-                    repo: onlineEntry.repo,
-                };
-            });
-            // 直接访问详情时，图集可能比本地正文晚到。避免在阅读途中重置滚动位置。
-            const current = portfolio.find(entry => entry.id === activeCase);
-            if (current && online?.some(item => item.id === activeCase) && isReaderOpen() && !galleryState.open) {
+        function showProjects(items) {
+            const previous = projectItems.find(entry => entry.id === activeCase);
+            projectItems = items;
+            const cases = items.filter(item => item.portfolio);
+            const other = items.filter(item => !item.portfolio);
+            portfolioGrid.replaceChildren(...cases.map(renderCase));
+            document.getElementById('statProjects').textContent = items.length;
+            document.getElementById('projectGrid').replaceChildren(...other.map(renderProjectCard));
+            document.getElementById('moreCount').textContent = other.length + ' 个';
+            moreProjects.hidden = !other.length;
+            document.querySelector('#projects h2').textContent = cases.length ? '嵌入式项目' : '项目展示';
+            document.querySelector('#projects .section-kicker').textContent = cases.length ? 'Embedded Systems' : 'Projects';
+            if (!cases.length) moreProjects.open = true;
+            if (!items.length) portfolioGrid.textContent = '暂无项目。';
+
+            const current = items.find(entry => entry.id === activeCase);
+            if (current && isReaderOpen()) {
+                lastFocusedEl = current.portfolio ? portfolioGrid.querySelector('a[href="#project/' + current.id + '"]')
+                    : document.querySelector('#projectGrid article[data-id="' + current.id + '"] .project-title-btn');
+            }
+            if (current && isReaderOpen() && !galleryState.open && JSON.stringify(previous) !== JSON.stringify(current)) {
                 const panel = document.getElementById('readerPanel');
                 const offset = panel.scrollTop;
                 const previousHeight = panel.scrollHeight;
                 fillProjectDetail(current);
                 if (offset) panel.scrollTop = offset + panel.scrollHeight - previousHeight;
-            }
-            // 后台唤醒只更新补充内容，不替换读者已聚焦的作品卡片。
-            if (!portfolioGrid.querySelector('.case-card')) {
-                portfolioGrid.replaceChildren(...portfolio.map(renderCase));
-            }
-            const other = [...byId.values()];
-            document.getElementById('statProjects').textContent = portfolio.length + other.length;
-            document.getElementById('projectGrid').replaceChildren(...other.map(renderProjectCard));
-            document.getElementById('moreCount').textContent = other.length + ' 个';
-            moreProjects.hidden = !other.length;
-            if (!portfolio.length) {
-                document.querySelector('#projects h2').textContent = '项目展示';
-                portfolioGrid.textContent = '嵌入式项目暂时无法加载，请稍后刷新。';
-                moreProjects.open = true;
             }
             syncProjectHash();
         }
@@ -1285,7 +1328,9 @@
         function renderProjectCard(item) {
             const card = document.createElement('article');
             card.className = 'project-card' + (item.featured ? ' featured' : '');
-            const hasDetail = Boolean(item.detail && String(item.detail).trim());
+            card.dataset.id = item.id;
+            const hasDetail = Boolean(item.detail?.trim() || item.photos?.length);
+            const showDetail = () => { location.hash = 'project/' + item.id; };
 
             const accent = ALLOWED_ACCENTS.includes(item.accent) ? item.accent : 'teal';
             const cover = document.createElement(hasDetail ? 'button' : (item.link ? 'a' : 'div'));
@@ -1293,7 +1338,7 @@
             if (hasDetail) {
                 cover.type = 'button';
                 cover.setAttribute('aria-label', '阅读项目详情：' + (item.title || '未命名项目'));
-                cover.addEventListener('click', () => openProjectDetail(item));
+                cover.addEventListener('click', showDetail);
             } else if (item.link) {
                 cover.href = item.link;
                 cover.target = '_blank';
@@ -1302,7 +1347,7 @@
             if (item.image) {
                 const img = document.createElement('img');
                 img.src = projectImageUrl(item.image);
-                img.alt = item.title || '项目封面';
+                img.alt = coverAlt(item);
                 img.loading = 'lazy';
                 cover.appendChild(img);
             }
@@ -1321,17 +1366,7 @@
             const body = document.createElement('div');
             body.className = 'project-body';
 
-            if (Array.isArray(item.tags) && item.tags.length) {
-                const tags = document.createElement('div');
-                tags.className = 'project-tags';
-                item.tags.forEach(tag => {
-                    const tagEl = document.createElement('span');
-                    tagEl.className = 'tag';
-                    tagEl.textContent = tag;
-                    tags.appendChild(tagEl);
-                });
-                body.appendChild(tags);
-            }
+            renderStack(item.tags, body, false);
 
             const heading = document.createElement('h3');
             if (hasDetail) {
@@ -1339,7 +1374,7 @@
                 detailBtn.type = 'button';
                 detailBtn.className = 'project-title-btn';
                 detailBtn.textContent = item.title || '未命名项目';
-                detailBtn.addEventListener('click', () => openProjectDetail(item));
+                detailBtn.addEventListener('click', showDetail);
                 heading.appendChild(detailBtn);
             } else if (item.link) {
                 const titleLink = document.createElement('a');
@@ -1371,7 +1406,7 @@
                 const detailLink = document.createElement('button');
                 detailLink.type = 'button';
                 detailLink.textContent = '项目详情 →';
-                detailLink.addEventListener('click', () => openProjectDetail(item));
+                detailLink.addEventListener('click', showDetail);
                 links.appendChild(detailLink);
             }
             if (item.repo) links.appendChild(projectLinkEl('a', item.repo, '源码', ''));
@@ -1387,28 +1422,43 @@
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), 2500);
             try {
-                return await requestJson('/api/projects', { signal: controller.signal });
+                const data = await requestJson('/api/projects', { signal: controller.signal, cache: 'no-store' });
+                if (!Array.isArray(data?.items)) throw new Error('无效项目列表');
+                return data.items;
             } finally {
                 clearTimeout(timer);
             }
         }
 
         async function loadProjects(ready) {
-            const remote = fetchProjectsFromApi().catch(() => null);
-            let catalog = {};
-            try {
-                const response = await fetch(PROJECTS_URL, { cache: 'no-cache' });
-                if (!response.ok) throw new Error('projects.json ' + response.status);
-                catalog = await response.json();
-                showProjects(catalog);
-            } catch {
-                portfolioGrid.textContent = '项目列表暂时无法加载，请稍后刷新。';
+            retryProjects.disabled = true;
+            let items = await fetchProjectsFromApi().catch(() => null);
+            if (!items) {
+                // 后台冷启动时只使用近期成功响应，不回退到可能已被站长删除的初始种子。
+                let cached;
+                try {
+                    const snapshot = JSON.parse(sessionStorage.getItem(PROJECT_CACHE));
+                    if (Date.now() - snapshot?.time < 3600000 && Array.isArray(snapshot.items)) cached = snapshot.items;
+                } catch { /* 缓存不可用 */ }
+                if (cached) showProjects(cached);
+                else portfolioGrid.replaceChildren();
+                projectStatus.hidden = false;
+                const note = projectStatus.querySelector('span');
+                note.textContent = cached ? '正在刷新，暂时显示上次浏览的项目。' : '正在连接项目服务…';
+                if (await ready) items = await fetchProjectsFromApi().catch(() => null);
+                if (!items) {
+                    note.textContent = cached ? '暂时无法刷新，当前为上次浏览的项目。' : '项目暂时无法加载。';
+                    retryProjects.disabled = false;
+                    return;
+                }
             }
-            let data = await remote;
-            if (!data && await ready) data = await fetchProjectsFromApi().catch(() => null);
-            const items = Array.isArray(data) ? data : data?.items;
-            if (Array.isArray(items)) showProjects(catalog, items);
+            projectStatus.hidden = true;
+            showProjects(items);
+            try {
+                sessionStorage.setItem(PROJECT_CACHE, JSON.stringify({ time: Date.now(), items }));
+            } catch { /* 无痕模式或空间不足不影响在线展示 */ }
         }
+        retryProjects.addEventListener('click', () => loadProjects(Promise.resolve(true)));
 
         // ===== 最新文章 =====
         function excerptOf(content, max = 96) {
@@ -1598,19 +1648,25 @@
             if (item.role) meta.push(item.role);
             if (item.year) meta.push(item.year);
             if (item.status) meta.push(item.status);
-            if (!item.role && Array.isArray(item.tags) && item.tags.length) meta.push(item.tags.join(' · '));
             if (photos.length) meta.push(`共 ${photos.length} 张照片`);
             const foot = [];
             if (item.link) foot.push(readerLinkButton(item.link, '访问项目 ↗', true));
             if (item.repo) foot.push(readerLinkButton(item.repo, '查看源码 ↗'));
-            setReaderHeader({ kicker: item.role ? 'Embedded Systems' : 'Project', title: item.title || '未命名项目', meta, foot });
+            setReaderHeader({ kicker: item.portfolio ? 'Embedded Systems' : 'Project', title: item.title || '未命名项目', meta, foot });
 
             readerBody.replaceChildren();
-            if (item.diagramAlt) {
+            if (item.tags?.length) {
+                const stack = document.createElement('div');
+                stack.className = 'reader-stack';
+                renderStack(item.tags, stack);
+                readerBody.appendChild(stack);
+            }
+            if (item.portfolio && item.image && !photos.some(photo => photo.url === item.image)) {
                 const diagram = document.createElement('img');
                 diagram.className = 'case-diagram';
-                diagram.src = item.image;
-                diagram.alt = item.diagramAlt;
+                diagram.onerror = () => diagram.remove();
+                diagram.src = projectImageUrl(item.image);
+                diagram.alt = coverAlt(item);
                 readerBody.appendChild(diagram);
             }
             if (photos.length) {
