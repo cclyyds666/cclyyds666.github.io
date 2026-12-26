@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">水箱清洗机器人遥控系统示意图</title>
+  <desc id="desc">HotRc 遥控信号由 STM32 主控处理，分别控制底盘、云台、水泵和投光灯。</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#78b7aa" stroke-opacity=".32"/>
+    </pattern>
+    <pattern id="pins" width="10" height="12" patternUnits="userSpaceOnUse"><rect width="5" height="12" rx="1" fill="#ffc466"/></pattern>
+    <g id="stick"><circle r="16" fill="#83d9c1"/><circle r="10" fill="#166359"/><circle cy="-4" r="6" fill="#fff"/></g>
+    <g id="output"><rect width="111" height="46" rx="8" fill="#fcfffa"/><circle cx="-1" cy="23" r="4" fill="#ffc466"/></g>
+    <g id="mount"><circle r="5.5" fill="#fce2a6"/><circle r="2.2" fill="#214741" stroke="none"/></g>
+  </defs>
+  <rect width="600" height="300" fill="#d7f3e9"/><rect width="600" height="300" fill="url(#grid)"/>
+  <g stroke="#16534c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M366 93h26l33-33h30M366 130h40l13-10h36M366 170h40l13 10h36M366 207h26l33 33h30"/>
+    <path d="M192 147h30" stroke-dasharray="4 8"/>
+    <g transform="translate(30 100)">
+      <path d="M26 7V-7M101 7V-7M63 3v-35" stroke-width="7"/>
+      <path d="M1 88 9 21Q11 4 28 4h73q16 0 19 18l8 66q1 15-14 15h-7q-6 0-10-8L86 73H42L29 96q-3 7-10 7h-7Q-1 103 1 88Z" fill="#3e9383"/>
+      <path d="M1 80 9 14Q11 0 28 0h73q16 0 19 16l8 64q1 15-14 15h-7q-6 0-10-8L86 65H42L29 88q-3 7-10 7h-7Q-1 95 1 80Z" fill="#fbfff9"/>
+      <use href="#stick" x="30" y="30"/><use href="#stick" x="97" y="30"/>
+      <rect x="50" y="42" width="27" height="14" rx="2" fill="#173f3c"/><path d="M58 18h11" stroke="#ef865c" stroke-width="6"/>
+      <path d="M121-10q15 10 15 26M128-22q23 15 23 38M135-34q31 19 31 50" stroke="#178375" stroke-width="4"/>
+    </g>
+    <g transform="translate(215 68)">
+      <rect y="7" width="151" height="157" rx="12" fill="#348a79"/><rect width="151" height="157" rx="12" fill="#5bc5a7"/>
+      <path d="M0 56h20l14-14M0 99h19l17 17M116 42l12-12h23M116 117l12 10h23M105 15H48M105 142H48" stroke="#e1fff1" stroke-width="2"/>
+      <use href="#mount" x="14" y="14"/><use href="#mount" x="137" y="14"/><use href="#mount" x="14" y="143"/><use href="#mount" x="137" y="143"/>
+      <path d="M43 26h65v13H43zM43 118h65v13H43z" fill="url(#pins)" stroke="none"/>
+      <path transform="rotate(90 75 78)" d="M43 24h65v13H43zM43 119h65v13H43z" fill="url(#pins)" stroke="none"/>
+      <rect x="32" y="36" width="87" height="85" rx="6" fill="#143f3c"/><circle cx="43" cy="47" r="3" fill="#e5fff6" stroke="none"/>
+      <path d="m89 109 18-18m-9 18 9-9" stroke="#64b6a6" stroke-width="2"/>
+    </g>
+    <use href="#output" x="455" y="37"/><use href="#output" x="455" y="97"/><use href="#output" x="455" y="157"/><use href="#output" x="455" y="217"/>
+    <g stroke-width="2.5" fill="#86dcc5">
+      <rect x="468" y="53" width="29" height="14" rx="7"/><circle cx="475" cy="60" r="3"/><circle cx="490" cy="60" r="3"/>
+      <path d="M470 113v10q0 5 5 5h15q5 0 5-5v-10m-12 15v5m-7 0h14" fill="none"/><circle cx="483" cy="115" r="8"/>
+      <circle cx="482" cy="181" r="11"/><path d="M482 170h14v6h-5m-9-1v12m-5-8 10 5m-10 0 10-5"/>
+      <path d="M471 235h7l10-5v20l-10-5h-7zM493 235l4-3m-4 8h5m-5 5 4 3" fill="#ffd681"/>
+    </g>
+  </g>
+  <g font-family="Arial,Microsoft YaHei,sans-serif" text-anchor="middle" font-weight="bold" fill="#164c45">
+    <text x="94" y="236" font-size="22">HotRc</text><text x="290" y="153" font-size="18" fill="white">STM32</text>
+    <g font-size="20"><text x="531" y="67">底盘</text><text x="531" y="127">云台</text><text x="531" y="187">水泵</text><text x="531" y="247">照明</text></g>
+  </g>
+</svg>

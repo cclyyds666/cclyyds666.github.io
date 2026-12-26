@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">MaixCAM 视觉定位与坐标传输示意图</title>
+  <desc id="desc">MaixCAM 提取矩形靶框中心坐标，经 UART 发送给 MSPM0 控制端。</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#939bce" stroke-opacity=".32"/></pattern>
+    <pattern id="pins" width="10" height="15" patternUnits="userSpaceOnUse"><rect width="5" height="15" rx="1" fill="#49476f"/></pattern>
+    <g id="mount"><circle r="5" fill="#f4c878" stroke-width="2"/><circle r="2" fill="#353260" stroke="none"/></g>
+    <g id="corners"><path d="M-51-29v-11h12M51-29v-11H39M-51 29v11h12M51 29v11H39" stroke="#f76161" stroke-width="4"/></g>
+  </defs>
+  <rect width="600" height="300" fill="#e6e9ff"/><rect width="600" height="300" fill="url(#grid)"/>
+  <g fill="none" stroke="#34385f" stroke-linejoin="round" stroke-width="3" stroke-linecap="round">
+    <path d="M145 116 210 57v141l-65-57" fill="#fff" fill-opacity=".62" stroke="#656692" stroke-width="2" stroke-dasharray="6 6"/>
+    <g transform="translate(32 79)">
+      <rect width="124" height="100" y="7" rx="10" fill="#7a79bb"/><rect width="124" height="100" rx="10" fill="#a7acf3"/>
+      <use href="#mount" x="12" y="12"/><use href="#mount" x="112" y="12"/><use href="#mount" x="12" y="88"/><use href="#mount" x="112" y="88"/>
+      <path d="M4 36h16v28H4zm99-3h12v34h-12z" fill="#fff"/>
+      <circle cx="62" cy="50" r="39" fill="#fbfcff"/><circle cx="62" cy="50" r="31" fill="#222a4c"/>
+      <circle cx="62" cy="50" r="21" fill="#6b6eb0"/><circle cx="62" cy="50" r="13" fill="#192a44"/>
+      <circle cx="54" cy="41" r="6" fill="#fff" stroke="none"/><circle cx="75" cy="60" r="3" fill="#c0dffa" stroke="none"/>
+    </g>
+    <g transform="translate(290 128)">
+      <rect x="-80" y="-71" width="160" height="142" rx="6" fill="#fdfeff"/>
+      <path d="M-68 0H68M0-60V60" stroke="#979cc8" stroke-width="2" stroke-dasharray="4 6"/>
+      <rect x="-41" y="-30" width="82" height="60" stroke-width="7"/><use href="#corners"/>
+      <path d="M-15 0h30M0-15v30" stroke="#ee484c"/><circle r="5" fill="#ee484c" stroke="none"/>
+    </g>
+    <path d="M370 128h82m-10-9 10 9-10 9"/>
+    <g transform="translate(519 128)">
+      <path fill="url(#pins)" stroke="none" d="M-30-53h60v106h-60z"/><path transform="rotate(90)" fill="url(#pins)" stroke="none" d="M-30-53h60v106h-60z"/>
+      <rect x="-42" y="-42" width="84" height="84" rx="6" fill="#34385f"/>
+      <circle cx="-32" cy="-32" r="3" fill="white" stroke="none"/>
+      <path d="M14 30 30 14m-8 16 8-8" stroke="#a3b2ee"/>
+    </g>
+  </g>
+  <g font-family="Arial,Microsoft YaHei,sans-serif" text-anchor="middle" font-size="21" font-weight="bold" fill="#373964">
+    <text x="94" y="242">MaixCAM</text><text x="290" y="242">靶心 (x, y)</text><text x="411" y="109" font-size="18">UART</text>
+    <text x="519" y="135" fill="white" font-size="19">TI</text><text x="519" y="242">MSPM0</text>
+  </g>
+</svg>

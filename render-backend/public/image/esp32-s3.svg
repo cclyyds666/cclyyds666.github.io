@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300" role="img" aria-labelledby="title desc">
+  <title id="title">ESP32-S3 终端功能示意图</title>
+  <desc id="desc">实时时钟、存储器、陀螺仪和气压计连接到主控。传感器数据在 LCD 上显示，终端支持 Web 配网和 OTA。</desc>
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#c88d7a" stroke-opacity=".3"/></pattern>
+    <pattern id="pads" width="14" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="6" rx="1" fill="#ffcf6d"/></pattern>
+    <g id="part" stroke="#763d34" stroke-width="2.5"><rect width="113" height="40" rx="7" fill="#fffdf8"/><circle cx="113" cy="20" r="4" fill="#ffae75"/></g>
+  </defs>
+  <rect width="600" height="300" fill="#ffe5d9"/><rect width="600" height="300" fill="url(#grid)"/>
+  <g fill="none" stroke="#733f37" stroke-linecap="round" stroke-linejoin="round" stroke-width="3">
+    <path d="M142 61h19l31 31h30m-80 28h28l12 11h40m-80 48h28l12-11h40m-80 70h19l31-31h30M338 143h62m-62 18h62"/>
+    <use href="#part" x="29" y="41"/><use href="#part" x="29" y="100"/><use href="#part" x="29" y="159"/><use href="#part" x="29" y="218"/>
+    <g transform="translate(211 45)">
+      <rect width="134" height="210" rx="7" fill="#b75140"/><rect width="134" height="202" rx="7" fill="#ea7257"/>
+      <path stroke="none" fill="url(#pads)" d="M0 58h12v133H0zm122 0h12v133h-12z"/>
+      <path d="M31 49V15h18v21h18V15h18v21h17V15h14" stroke="#75382b" stroke-width="8"/>
+      <path d="M31 49V15h18v21h18V15h18v21h17V15h14" stroke="#ffc568" stroke-width="4"/>
+      <rect x="19" y="49" width="96" height="128" rx="6" fill="#f9b397"/><rect x="19" y="45" width="96" height="126" rx="6" fill="#fff5e7"/>
+      <path d="M31 62h22m-22 7h11m50 82 11-11m-11 18 11-11" stroke-width="2.5"/>
+      <path d="M44 188h46" stroke-width="7" stroke-dasharray="2 10"/>
+      <circle cx="102" cy="59" r="4" fill="#e37752"/>
+    </g>
+    <g transform="translate(394 90)">
+      <rect width="178" height="122" y="7" rx="9" fill="#ba5f4b"/><rect width="178" height="122" rx="9" fill="#fff9f3"/>
+      <rect x="10" y="10" width="158" height="102" rx="4" fill="#283940"/>
+      <path d="M22 44h133M22 68h133M22 92h133m-99-53v60m33-60v60m33-60v60" stroke="#52646a" stroke-width="1.5"/>
+      <path d="M23 77h13l11-18 13 31 15-44 14 29 11-11 10 13h14l10-19 10 9h10" stroke="#83ebcc" stroke-width="4"/>
+      <path d="M24 26h28m11 0h9" stroke="#ffac75" stroke-width="5"/>
+      <path d="M137 26h1m6 0v-4m6 4v-8" stroke="white"/>
+    </g>
+    <path d="M375 49q21-19 42 0m-35 8q14-13 28 0m-20 8q6-6 12 0" stroke-width="4"/>
+  </g>
+  <g font-family="Arial,Microsoft YaHei,sans-serif" font-size="20" font-weight="bold" fill="#67362e" text-anchor="middle">
+    <text x="85" y="68">RTC</text><text x="85" y="127" font-size="18">EEPROM</text><text x="85" y="186">陀螺仪</text><text x="85" y="245">气压计</text>
+    <text x="278" y="150" font-size="22">ESP32</text><text x="278" y="176" font-size="22">S3</text>
+    <text x="499" y="61" font-size="19">Web 配网 · OTA</text><text x="483" y="253">3.5 英寸 LCD</text>
+  </g>
+</svg>

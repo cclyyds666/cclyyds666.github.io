@@ -15,7 +15,9 @@
 
 ## 首页说明
 
-- `render-backend/public/index.html` 是项目博客型首页，项目数据优先请求后端 `GET /api/projects`（存 `projects` 表，可在后台维护）；后端未唤醒或不可用时回退到本地 `render-backend/public/projects.json`。
+- 首页 `/#projects` 直达嵌入式作品集。各项目可单独分享：`/#project/tank-robot`、`/#project/esp32-s3`、`/#project/maixcam-aiming`。
+- `render-backend/public/projects.json` 中的 `portfolio` 数组管理置顶作品与顺序，`image` 和 `diagramAlt` 分别是技术示意图和文字说明。作品不依赖后台启动，不写入数据库。后台新建同 ID 项目后，图集、非空详情和外链会在对应作品中展示，不会重复计数；删除后台条目后恢复静态介绍。
+- 「其他项目」优先使用 `GET /api/projects`，后台未唤醒时先显示 `projects.json` 的 `items`，接口就绪后恢复后台内容。
 - `render-backend/public/projects.json` 同时作为首次启动的数据种子：`projects` 表为空时自动导入，字段：`id/title/glyph/accent/featured/status/year/summary/tags/link/repo/image/detail/sortOrder`；`detail` 为可选 Markdown 正文，填了之后点击项目卡片会弹出项目大观，未填则卡片直接跳外链。
 - 项目详情弹窗支持**图集拼贴**：1 张单图 / 2 张并排 / 3 张一大两小 / 4 张 2×2 / 5 张及以上一大四小并显示 `+N`（移动端收敛为最多 3 格）；只加载缩略图。点击任意照片进入**沉浸灯箱**：大图带模糊缩略图占位、说明文字、左右切换（键盘 ←/→、触屏滑动）、底部胶片条、网格总览与计数，`Esc` 关闭。
 - 原完整主页（AI 助手、登录注册、发帖）保留在 `render-backend/public/homee.html`；首页页脚版权文字里的 `Ccl` 是隐藏入口，点击即可进入。
@@ -29,7 +31,7 @@
 - 项目接口：公开 `GET /api/projects`；仅站长可用 `GET /api/admin/projects`、`POST /api/admin/projects`、`PUT /api/admin/projects/:id`、`DELETE /api/admin/projects/:id`（需 `Authorization: Bearer <token>`）。
 - 项目照片（图集）：存在 `project_photos` 表（随项目级联删除），每项目最多 36 张；主图解码后 ≤ 1.5MB、缩略图 ≤ 300KB，仅接受 JPG/PNG/WebP 并校验文件头。公开取图 `GET /api/projects/:id/photos/:photoId`（`?size=thumb` 取缩略图，`Cache-Control: immutable`）；站长接口 `POST /api/admin/projects/:id/photos`（单张上传）、`PATCH .../photos/:photoId`（说明文字）、`DELETE .../photos/:photoId`、`PUT .../photos/order`（重排）、`POST /api/admin/projects/:id/cover`（设为/取消项目封面；删除正用作封面的照片会自动清空封面）。
 - 后台「项目图集」模块：新建项目保存后可用；支持多选、拖拽文件、`Ctrl+V` 粘贴截图，浏览器端自动压缩（主图长边 1600 / 缩略图长边 480）并生成缩略图；卡片可拖拽或 ↑↓ 排序、编辑说明、设为封面、删除。
-- 后台修改后刷新首页即可看到最新项目；`projects.json` 无需再手动改（它只在数据库为空时做初始化种子与离线回退）。
+- 后台修改后刷新首页即可看到最新图文。要更改嵌入式作品的卡片摘要、技术示意图和顺序，修改 `portfolio` 后重新发布 Pages。
 
 ## 本地开发
 

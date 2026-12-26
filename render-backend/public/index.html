@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="image/lg.ico" type="image/x-icon">
     <link rel="stylesheet" href="st.css">
-    <title>陈同学的秘密花园 · 项目与博客</title>
+    <title>陈同学的秘密花园 · 嵌入式项目与博客</title>
+    <meta name="description" content="陈同学的嵌入式项目与开发记录：二次供水水箱清洗机器人、ESP32-S3 多功能终端和电子设计竞赛视觉定位装置。">
     <style>
         /* ===== 新版首页：杂志便当盒 Hero + 项目卡片网格 + 双栏博客 ===== */
         .blog-hero {
@@ -34,9 +35,9 @@
         }
         .hero-intro h1 {
             margin-top: 14px;
-            font-size: clamp(36px, 5vw, 60px);
+            font-size: 54px;
             line-height: 1.12;
-            letter-spacing: -0.03em;
+            letter-spacing: 0;
         }
         .hero-intro .hero-copy {
             max-width: 470px;
@@ -232,6 +233,106 @@
             transition: none;
         }
         .project-title-btn:hover { color: var(--teal-dark); transform: none; }
+        #projects { scroll-margin-top: 20px; }
+        #projects .section-kicker { color: var(--teal-dark); letter-spacing: 0; }
+        #projects h2 { font-size: 30px; }
+        .portfolio-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+        .case-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow: hidden;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: var(--paper-strong);
+            box-shadow: var(--soft-shadow);
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+        .case-card:has(.case-link:focus-visible) { outline: 3px solid var(--teal); outline-offset: 3px; }
+        .case-link:focus-visible { outline: none; }
+        .case-link::after { content: ""; position: absolute; inset: 0; }
+        .case-link { padding: 10px 0; white-space: nowrap; color: var(--teal); }
+        .case-card:hover .case-link { text-decoration: underline; text-underline-offset: 4px; }
+        @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+            .case-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+        }
+        .case-diagram { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: contain; }
+        .case-body { display: flex; flex: 1; flex-direction: column; padding: 18px 20px 4px; }
+        .case-byline, .case-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 2px 8px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .case-byline { color: var(--muted); font-size: 12px; font-weight: 400; }
+        .case-byline span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .case-card h3 { margin-top: 6px; font-size: 21px; line-height: 1.45; overflow-wrap: anywhere; }
+        .case-summary { flex: 1; margin: 10px 0 16px; font-size: 15px; line-height: 1.75; overflow-wrap: anywhere; }
+        .case-foot { margin-top: 16px; border-top: 1px solid var(--line); min-height: 50px; }
+        .case-card .tag { padding: 2px 8px; border-radius: 4px; }
+        .more-projects { margin-top: 20px; border-block: 1px solid var(--line); }
+        .more-projects summary {
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 700;
+            padding: 12px 0;
+        }
+        .more-projects summary::marker { color: var(--teal); }
+        .more-projects[open] { padding-bottom: 20px; }
+        .more-projects summary span { margin-left: 8px; color: var(--muted); font-size: 14px; font-weight: 400; }
+        .reader-body .case-diagram { margin: 0 auto 18px; max-width: 540px; border-radius: 8px; }
+        .reader-content:focus { outline: none; }
+        .reader-bar {
+            position: sticky;
+            top: -30px;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+            margin-top: -14px;
+            background: var(--paper-strong);
+        }
+        .reader-content .reader-meta { margin-top: 8px; }
+        .compact-music, .compact-return { display: none; }
+        @media (max-width: 1390px) {
+            .music-player-toggle, .floating-return { display: none; }
+            .compact-music { display: inline-flex; }
+            .compact-return { display: inline-block; color: var(--teal); padding: 10px; }
+            .compact-music button {
+                min-height: 36px;
+                padding: 6px 12px;
+                color: white;
+                border: 1px solid rgba(255, 255, 255, .28);
+                background: rgba(255, 255, 255, .12);
+                font-weight: inherit;
+            }
+        }
+        @media (max-width: 1030px) {
+            .portfolio-grid { grid-template-columns: 1fr; }
+            .case-card { flex-direction: row; align-items: center; }
+            .case-card .case-diagram { width: 40%; }
+            .case-body { min-width: 0; padding: 14px 16px 2px; }
+        }
+        @media (max-width: 680px) {
+            .hero-intro h1 { font-size: 36px; }
+            #projects h2 { font-size: 26px; }
+            .case-card { flex-direction: column; align-items: stretch; }
+            .case-card .case-diagram { width: 100%; }
+            .case-card h3 { font-size: 20px; }
+            .case-foot { margin-top: 12px; }
+        }
+        @media (max-width: 620px) {
+            .reader-bar { top: -24px; }
+        }
         .empty-note {
             grid-column: 1 / -1;
             padding: 28px;
@@ -333,7 +434,7 @@
             letter-spacing: 0.1em;
             text-transform: uppercase;
         }
-        .reader-content h2 { margin: 8px 0 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.25; }
+        .reader-content h2 { margin: 0; font-size: 28px; line-height: 1.3; }
         .reader-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; color: var(--muted); font-size: 13px; }
         .reader-body {
             margin-top: 18px;
@@ -769,12 +870,16 @@
         }
         @media (max-width: 620px) {
             .hero-bento { padding: 26px 18px 22px; }
-            .hero-stats { grid-template-columns: 1fr; }
+            .hero-stats { gap: 6px; }
+            .hero-stats .stat-tile { padding: 10px 4px; text-align: center; min-width: 0; }
+            .hero-stats .tile-label { font-size: 11px; letter-spacing: 0; }
+            .hero-stats .stat-tile strong { font-size: 22px; overflow-wrap: anywhere; }
             .project-grid, .post-grid, .blog-side { grid-template-columns: 1fr; }
             .project-card.featured .project-cover { height: 186px; }
             .project-card.featured .cover-glyph { font-size: 64px; }
             .project-card.featured .project-body h3 { font-size: 22px; }
             .reader-content { padding: 24px 18px 26px; }
+            .reader-content > h2 { font-size: 23px; }
 
             /* 移动端拼贴收敛为最多 3 格（一大两小），末格显示 +N */
             .gallery-mosaic { grid-auto-rows: 92px; gap: 6px; }
@@ -816,6 +921,7 @@
                     <li><a href="self.html">关于我</a></li>
                     <li><a href="view.html">诗与远方</a></li>
                     <li><a href="board.html">留言树洞</a></li>
+                    <li class="compact-music"><button type="button" onclick="toggleMusicPlayer()" aria-label="打开音乐播放器">音乐</button></li>
                     <li><button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="切换暗色模式">🌙</button></li>
                 </ul>
             </nav>
@@ -824,7 +930,7 @@
                 <div class="hero-intro">
                     <p class="eyebrow">Projects &amp; Blog</p>
                     <h1>把喜欢的事，<br>一件件做出来。</h1>
-                    <p class="hero-copy">你好，我是陈同学。这里是我做过的个人项目和写下的文字，也记录着学习、生活与慢慢变好的过程。</p>
+                    <p class="hero-copy">你好，我是陈同学，在郑州大学读电子信息工程。我写嵌入式软件，也画电路板、做样机。这里记录我的项目和校园生活。</p>
                     <div class="hero-actions">
                         <a class="button primary" href="#projects">浏览项目</a>
                         <a class="button ghost" href="#blog">阅读博客</a>
@@ -862,14 +968,29 @@
             <section class="home-section" id="projects">
                 <div class="section-head">
                     <div>
-                        <p class="section-kicker">Projects</p>
-                        <h2>精选项目</h2>
+                        <p class="section-kicker">Embedded Systems</p>
+                        <h2>嵌入式项目</h2>
                     </div>
-                    <p class="section-note">从想法到上线，每一个都是一次练习。</p>
                 </div>
-                <div class="project-grid" id="projectGrid" aria-live="polite">
+                <div class="portfolio-grid" id="portfolioGrid" aria-live="polite">
                     <p class="empty-note">正在加载项目……</p>
                 </div>
+                <template id="caseCard">
+                    <article class="case-card">
+                        <img class="case-diagram" width="600" height="300" alt="">
+                        <div class="case-body">
+                            <div class="case-byline"><span></span><span></span></div>
+                            <h3></h3>
+                            <p class="case-summary"></p>
+                            <div class="project-tags"></div>
+                            <div class="case-foot"><span></span><a class="case-link" aria-haspopup="dialog">项目详情 →</a></div>
+                        </div>
+                    </article>
+                </template>
+                <details class="more-projects" id="moreProjects" hidden>
+                    <summary>其他项目<span id="moreCount"></span></summary>
+                    <div class="project-grid" id="projectGrid"></div>
+                </details>
             </section>
 
             <section class="home-section" id="blog">
@@ -926,6 +1047,7 @@
         </main>
 
         <footer>
+            <a class="compact-return" href="#top">回到顶部 ↑</a>
             <p>愿这里一直保存热爱、真诚和慢慢变好的自己。</p>
             <p>&copy; 2026 Made by <a class="secret-entry" href="homee.html" aria-label="Made by Ccl">Ccl</a> &nbsp;|&nbsp; 本站累计访问 <span id="visitCount">--</span> 次<br><span id="backendStatus" class="status-text"></span></p>
         </footer>
@@ -946,8 +1068,10 @@
     <!-- 阅读弹窗：项目大观 / 博客全文 -->
     <div class="modal-overlay hidden" id="readerModal" role="dialog" aria-modal="true" aria-labelledby="readerTitle">
         <div class="modal-content reader-content" id="readerPanel" tabindex="-1">
-            <button class="close-modal" type="button" id="readerClose" aria-label="关闭阅读窗口">✕</button>
-            <p class="reader-kicker" id="readerKicker"></p>
+            <div class="reader-bar">
+                <p class="reader-kicker" id="readerKicker"></p>
+                <button class="close-modal" type="button" id="readerClose" aria-label="关闭阅读窗口">✕</button>
+            </div>
             <h2 id="readerTitle"></h2>
             <div class="reader-meta" id="readerMeta"></div>
             <div class="reader-body" id="readerBody"></div>
@@ -986,8 +1110,8 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script>
         const API_BASE_URL = window.SITE_API_BASE_URL || 'https://cclyyds666-personal-site-h8kk.onrender.com';
         const PROJECTS_URL = 'projects.json';
@@ -1057,8 +1181,95 @@
             }
         }
 
-        // ===== 项目（数据优先来自后端 /api/projects，后端未唤醒时回退 projects.json） =====
-        let projectsUsedFallback = false;
+        // 固定作品随 Pages 发布；其他项目和图集由后台维护。
+        const portfolioGrid = document.getElementById('portfolioGrid');
+        const moreProjects = document.getElementById('moreProjects');
+        const caseCard = document.getElementById('caseCard');
+        let portfolio = [];
+        let activeCase = null;
+
+        function renderCase(item) {
+            const card = caseCard.content.firstElementChild.cloneNode(true);
+            const image = card.querySelector('img');
+            image.src = item.image;
+            image.alt = item.diagramAlt;
+            card.querySelector('.case-byline span').textContent = item.role;
+            card.querySelector('.case-byline span:last-child').textContent = item.year;
+            card.querySelector('h3').textContent = item.title;
+            card.querySelector('.case-summary').textContent = item.summary;
+            card.querySelector('.case-foot span').textContent = item.status;
+            const tags = card.querySelector('.project-tags');
+            for (const label of item.tags) {
+                const tag = document.createElement('span');
+                tag.className = 'tag';
+                tag.textContent = label;
+                tags.appendChild(tag);
+            }
+            const link = card.querySelector('.case-link');
+            link.href = '#project/' + item.id;
+            link.setAttribute('aria-label', item.title + '的项目详情');
+            return card;
+        }
+
+        function syncProjectHash() {
+            const item = portfolio.find(entry => location.hash === '#project/' + entry.id);
+            if (!item) {
+                if (activeCase) closeReader();
+                return;
+            }
+            if (activeCase === item.id) return;
+            activeCase = item.id;
+            const link = portfolioGrid.querySelector('a[href="#project/' + item.id + '"]');
+            if (link && link !== document.activeElement) {
+                link.closest('article').scrollIntoView({ block: 'center', behavior: 'instant' });
+                link.focus({ preventScroll: true });
+            }
+            openProjectDetail(item);
+        }
+        window.addEventListener('hashchange', syncProjectHash);
+
+        function showProjects(catalog, online) {
+            const cases = catalog.portfolio || [];
+            const items = online ?? catalog.items ?? [];
+            const byId = new Map(items.map(item => [item.id, item]));
+            portfolio = cases.map(entry => {
+                const onlineEntry = byId.get(entry.id);
+                byId.delete(entry.id);
+                if (!onlineEntry) return entry;
+                return {
+                    ...entry,
+                    photos: onlineEntry.photos,
+                    detail: onlineEntry.detail || entry.detail,
+                    link: onlineEntry.link,
+                    repo: onlineEntry.repo,
+                };
+            });
+            // 直接访问详情时，图集可能比本地正文晚到。避免在阅读途中重置滚动位置。
+            const current = portfolio.find(entry => entry.id === activeCase);
+            if (current && online?.some(item => item.id === activeCase) && isReaderOpen() && !galleryState.open) {
+                const panel = document.getElementById('readerPanel');
+                const offset = panel.scrollTop;
+                const previousHeight = panel.scrollHeight;
+                fillProjectDetail(current);
+                if (offset) panel.scrollTop = offset + panel.scrollHeight - previousHeight;
+            }
+            // 后台唤醒只更新补充内容，不替换读者已聚焦的作品卡片。
+            if (!portfolioGrid.querySelector('.case-card')) {
+                portfolioGrid.replaceChildren(...portfolio.map(renderCase));
+            }
+            const other = [...byId.values()];
+            document.getElementById('statProjects').textContent = portfolio.length + other.length;
+            document.getElementById('projectGrid').replaceChildren(...other.map(renderProjectCard));
+            document.getElementById('moreCount').textContent = other.length + ' 个';
+            moreProjects.hidden = !other.length;
+            if (!portfolio.length) {
+                document.querySelector('#projects h2').textContent = '项目展示';
+                portfolioGrid.textContent = '嵌入式项目暂时无法加载，请稍后刷新。';
+                moreProjects.open = true;
+            }
+            syncProjectHash();
+        }
+
         function projectLinkEl(tag, href, text, className) {
             const el = document.createElement(href ? 'a' : 'span');
             if (href) {
@@ -1182,30 +1393,21 @@
             }
         }
 
-        async function loadProjects() {
-            const grid = document.getElementById('projectGrid');
-            const statEl = document.getElementById('statProjects');
+        async function loadProjects(ready) {
+            const remote = fetchProjectsFromApi().catch(() => null);
+            let catalog = {};
             try {
-                let data;
-                projectsUsedFallback = false;
-                try {
-                    data = await fetchProjectsFromApi();
-                } catch {
-                    projectsUsedFallback = true;
-                    const res = await fetch(PROJECTS_URL, { cache: 'no-store' });
-                    if (!res.ok) throw new Error('projects.json ' + res.status);
-                    data = await res.json();
-                }
-                const items = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
-                statEl.textContent = items.length;
-                if (!items.length) {
-                    grid.innerHTML = '<p class="empty-note">还没有项目，正在准备下一个。</p>';
-                    return;
-                }
-                grid.replaceChildren(...items.map(renderProjectCard));
+                const response = await fetch(PROJECTS_URL, { cache: 'no-cache' });
+                if (!response.ok) throw new Error('projects.json ' + response.status);
+                catalog = await response.json();
+                showProjects(catalog);
             } catch {
-                grid.innerHTML = '<p class="empty-note">项目列表加载失败，请稍后刷新重试。</p>';
+                portfolioGrid.textContent = '项目列表暂时无法加载，请稍后刷新。';
             }
+            let data = await remote;
+            if (!data && await ready) data = await fetchProjectsFromApi().catch(() => null);
+            const items = Array.isArray(data) ? data : data?.items;
+            if (Array.isArray(items)) showProjects(catalog, items);
         }
 
         // ===== 最新文章 =====
@@ -1308,10 +1510,14 @@
                 });
                 return;
             }
-            const plain = document.createElement('div');
-            plain.style.whiteSpace = 'pre-wrap';
-            plain.textContent = source;
-            container.appendChild(plain);
+            // 即使外部脚本还没就绪，作品正文也能以纯文本安全分段。
+            for (const block of source.split(/\r?\n\s*\r?\n/)) {
+                const heading = block.startsWith('## ');
+                const el = document.createElement(heading ? 'h2' : 'p');
+                el.style.whiteSpace = 'pre-wrap';
+                el.textContent = heading ? block.slice(3) : block;
+                container.appendChild(el);
+            }
         }
 
         function setReaderHeader({ kicker, title, meta = [], foot = [] }) {
@@ -1342,7 +1548,12 @@
             readerModal.classList.remove('hidden');
             document.body.style.overflow = 'hidden';
             const panel = document.getElementById('readerPanel');
-            if (panel) panel.focus({ preventScroll: true });
+            if (panel) {
+                panel.scrollTop = 0;
+                panel.focus({ preventScroll: true });
+            }
+            document.querySelector('.page-shell').inert = true;
+            document.getElementById('musicToggle').inert = true;
         }
 
         function closeReader() {
@@ -1351,6 +1562,12 @@
             readerSeq += 1;
             readerModal.classList.add('hidden');
             document.body.style.overflow = '';
+            if (activeCase && location.hash === '#project/' + activeCase) {
+                history.replaceState(null, '', '#projects');
+            }
+            activeCase = null;
+            document.querySelector('.page-shell').inert = false;
+            document.getElementById('musicToggle').inert = false;
             if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
                 lastFocusedEl.focus({ preventScroll: true });
             }
@@ -1371,29 +1588,39 @@
             if (!item) return;
             readerSeq += 1;
             if (galleryState.open) closeGallery();
+            fillProjectDetail(item);
+            openReaderShell();
+        }
+
+        function fillProjectDetail(item) {
             const photos = Array.isArray(item.photos) ? item.photos : [];
             const meta = [];
-            if (item.status) meta.push('状态：' + item.status);
-            if (item.year) meta.push('年份：' + item.year);
-            if (Array.isArray(item.tags) && item.tags.length) meta.push(item.tags.join(' · '));
+            if (item.role) meta.push(item.role);
+            if (item.year) meta.push(item.year);
+            if (item.status) meta.push(item.status);
+            if (!item.role && Array.isArray(item.tags) && item.tags.length) meta.push(item.tags.join(' · '));
             if (photos.length) meta.push(`共 ${photos.length} 张照片`);
             const foot = [];
             if (item.link) foot.push(readerLinkButton(item.link, '访问项目 ↗', true));
             if (item.repo) foot.push(readerLinkButton(item.repo, '查看源码 ↗'));
-            setReaderHeader({ kicker: 'Project', title: item.title || '未命名项目', meta, foot });
+            setReaderHeader({ kicker: item.role ? 'Embedded Systems' : 'Project', title: item.title || '未命名项目', meta, foot });
 
             readerBody.replaceChildren();
+            if (item.diagramAlt) {
+                const diagram = document.createElement('img');
+                diagram.className = 'case-diagram';
+                diagram.src = item.image;
+                diagram.alt = item.diagramAlt;
+                readerBody.appendChild(diagram);
+            }
             if (photos.length) {
                 const galleryEl = buildReaderGallery(photos, item.title || '项目图集');
                 if (galleryEl) readerBody.appendChild(galleryEl);
-                const detailEl = document.createElement('div');
-                detailEl.className = 'reader-markdown';
-                fillMarkdown(detailEl, item.detail || item.summary || '');
-                readerBody.appendChild(detailEl);
-            } else {
-                fillMarkdown(readerBody, item.detail || item.summary || '');
             }
-            openReaderShell();
+            const detailEl = document.createElement('div');
+            detailEl.className = 'reader-markdown';
+            fillMarkdown(detailEl, item.detail || item.summary || '');
+            readerBody.appendChild(detailEl);
         }
 
         async function openPostDetail(post) {
@@ -1781,9 +2008,9 @@
 
         // ===== Init =====
         (async function init() {
-            loadProjects();
-            await waitForBackend();
-            if (projectsUsedFallback) loadProjects();
+            const ready = waitForBackend();
+            loadProjects(ready);
+            await ready;
             loadDailyQuote();
             loadPosts();
             await recordVisit();
