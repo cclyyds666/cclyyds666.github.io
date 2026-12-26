@@ -186,6 +186,9 @@ export function projectResponse(row) {
     glyph: row.glyph || '',
     accent: PROJECT_ACCENTS.includes(row.accent) ? row.accent : 'teal',
     featured: Boolean(row.featured),
+    portfolio: Boolean(row.portfolio),
+    role: row.role || '',
+    imageAlt: row.image_alt || '',
     status: row.status || '',
     year: row.year || '',
     summary: row.summary || '',
@@ -218,7 +221,15 @@ export function parseProjectPayload(body = {}) {
   if (status.length > 24) return { error: '状态文字最多 24 个字符。' };
 
   const year = cleanText(body.year);
-  if (year.length > 12) return { error: '年份最多 12 个字符。' };
+  if (year.length > 32) return { error: '项目时间最多 32 个字符。' };
+
+  if (body.portfolio !== undefined && typeof body.portfolio !== 'boolean') {
+    return { error: '项目分区不正确。' };
+  }
+  const role = cleanText(body.role);
+  if (role.length > 48) return { error: '项目职责最多 48 个字符。' };
+  const imageAlt = cleanText(body.imageAlt);
+  if (imageAlt.length > 120) return { error: '封面说明最多 120 个字符。' };
 
   const summary = cleanText(body.summary);
   if (summary.length > 600) return { error: '简介最多 600 个字符。' };
@@ -265,6 +276,9 @@ export function parseProjectPayload(body = {}) {
       glyph,
       accent,
       featured: Boolean(body.featured),
+      portfolio: Boolean(body.portfolio),
+      role,
+      image_alt: imageAlt,
       status,
       year,
       summary,
@@ -278,58 +292,55 @@ export function parseProjectPayload(body = {}) {
   };
 }
 
-/**
- * 首次启动时用 public/projects.json 初始化 projects 表（表内已有数据则跳过）。
- * @returns {Promise<number>} 新插入的项目数量
- */
+export function insertProject(db, id, v, skipExisting = false) {
+  return db.query(
+    `INSERT INTO projects
+       (id, title, glyph, accent, featured, status, year, summary, tags, link, repo, image, detail,
+        sort_order, portfolio, role, image_alt)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12, $13, $14, $15, $16, $17)
+     ${skipExisting ? 'ON CONFLICT (id) DO NOTHING' : ''}
+     RETURNING *`,
+    [id, v.title, v.glyph, v.accent, v.featured, v.status, v.year, v.summary, JSON.stringify(v.tags),
+      v.link, v.repo, v.image, v.detail, v.sort_order, v.portfolio, v.role, v.image_alt]
+  );
+}
+
+// 导入记录与数据一起提交。即使站长清空列表，也不会在重启时重新创建已删除的项目。
 export async function seedProjects(pool, projectFilePath) {
-  const { rows } = await pool.query('SELECT COUNT(*)::int AS count FROM projects');
-  if (rows[0]?.count > 0) return 0;
-
-  let data;
+  const data = JSON.parse(await fs.readFile(projectFilePath, 'utf8'));
+  const client = await pool.connect();
   try {
-    data = JSON.parse(await fs.readFile(projectFilePath, 'utf8'));
-  } catch {
-    return 0;
-  }
-
-  const items = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
-  let inserted = 0;
-  let order = 0;
-
-  for (const item of items) {
-    if (!item || typeof item !== 'object') continue;
-    const id = normalizeProjectId(item.id);
-    if (!isValidProjectId(id)) continue;
-    const parsed = parseProjectPayload(item);
-    if (parsed.error) continue;
-
-    const v = parsed.value;
-    const { rowCount } = await pool.query(
-      `INSERT INTO projects
-         (id, title, glyph, accent, featured, status, year, summary, tags, link, repo, image, detail, sort_order)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12, $13, $14)
-       ON CONFLICT (id) DO NOTHING`,
-      [
-        id,
-        v.title,
-        v.glyph,
-        v.accent,
-        v.featured,
-        v.status,
-        v.year,
-        v.summary,
-        JSON.stringify(v.tags),
-        v.link,
-        v.repo,
-        v.image,
-        v.detail,
-        Number.isInteger(item.sortOrder) ? item.sortOrder : order
-      ]
+    await client.query('BEGIN');
+    const batch = await client.query(
+      'INSERT INTO project_imports (name) VALUES ($1) ON CONFLICT (name) DO NOTHING',
+      ['embedded-portfolio-v1']
     );
-    inserted += rowCount || 0;
-    order += 1;
+    let inserted = 0;
+    if (batch.rowCount) {
+      const { rows } = await client.query('SELECT COUNT(*)::int AS count FROM projects');
+      const defaults = Array.isArray(data) ? data : data.items;
+      const items = rows[0].count === 0 ? [...defaults] : [];
+      if (!Array.isArray(data)) {
+        for (const item of data.portfolio) {
+          items.push({ ...item, portfolio: true, imageAlt: item.imageAlt || item.diagramAlt });
+        }
+      }
+      for (const [order, item] of items.entries()) {
+        const id = normalizeProjectId(item.id);
+        const parsed = parseProjectPayload({ sortOrder: order, ...item });
+        if (!isValidProjectId(id) || parsed.error) {
+          throw new Error(`导入项目 ${id} 失败：${parsed.error || '标识无效'}`);
+        }
+        const result = await insertProject(client, id, parsed.value, true);
+        inserted += result.rowCount;
+      }
+    }
+    await client.query('COMMIT');
+    return inserted;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
   }
-
-  return inserted;
 }

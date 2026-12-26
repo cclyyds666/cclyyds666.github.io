@@ -154,7 +154,7 @@ function createTestDb() {
           return { rows: copy(sorted) };
         }
         if (text.startsWith('insert into projects')) {
-          const [id, title, glyph, accent, featured, status, year, summary, tags, link, repo, image, detail, sortOrder] = params;
+          const [id, title, glyph, accent, featured, status, year, summary, tags, link, repo, image, detail, sortOrder, portfolio, role, imageAlt] = params;
           if (state.projects.some((project) => project.id === id)) {
             const error = new Error('duplicate key value violates unique constraint');
             error.code = '23505';
@@ -163,6 +163,9 @@ function createTestDb() {
           const row = {
             id,
             title,
+            portfolio,
+            role,
+            image_alt: imageAlt,
             glyph,
             accent,
             featured: Boolean(featured),
@@ -181,18 +184,20 @@ function createTestDb() {
           state.projects.push(row);
           return { rows: [copy(row)] };
         }
-        if (text.startsWith('update projects set image = $1, updated_at = now() where id = $2 and image = $3')) {
+        if (text.startsWith("update projects set image = $1, image_alt = '', updated_at = now() where id = $2 and image = $3")) {
           const project = state.projects.find((item) => item.id === params[1] && item.image === params[2]);
           if (project) {
             project.image = params[0];
+            project.image_alt = '';
             project.updated_at = new Date().toISOString();
           }
           return { rowCount: project ? 1 : 0 };
         }
-        if (text.startsWith('update projects set image = $1, updated_at = now() where id = $2 returning *')) {
+        if (text.startsWith("update projects set image = $1, image_alt = '', updated_at = now() where id = $2 returning *")) {
           const project = state.projects.find((item) => item.id === params[1]);
           if (!project) return { rows: [] };
           project.image = params[0];
+          project.image_alt = '';
           project.updated_at = new Date().toISOString();
           return { rows: [copy(project)] };
         }
@@ -205,6 +210,9 @@ function createTestDb() {
           const [title, glyph, accent, featured, status, year, summary, tags, link, repo, image, detail, sortOrder] = params;
           Object.assign(row, {
             title,
+            portfolio: params[14] ?? row.portfolio,
+            role: params[15] ?? row.role,
+            image_alt: params[16] ?? (image === row.image ? row.image_alt : ''),
             glyph,
             accent,
             featured: Boolean(featured),
@@ -768,11 +776,14 @@ describe('personal site API', () => {
         .send({
           id: 'demo',
           title: '示例项目',
+          portfolio: true,
+          role: '视觉与通信',
+          imageAlt: '数据流程示意图',
           glyph: '示',
           accent: 'rose',
           featured: true,
           status: '已上线',
-          year: '2026',
+          year: '2025.05 至 2026.11',
           summary: '一句话简介',
           tags: ['Node.js', 'Express'],
           link: 'https://example.com',
@@ -796,6 +807,9 @@ describe('personal site API', () => {
       expect(list.status).toBe(200);
       expect(list.body.items).toHaveLength(1);
       expect(list.body.items[0].detail).toBe('## 项目详情');
+      expect(list.body.items[0]).toMatchObject({
+        portfolio: true, role: '视觉与通信', imageAlt: '数据流程示意图', year: '2025.05 至 2026.11'
+      });
 
       const updated = await request(app)
         .put('/api/admin/projects/demo')
@@ -805,6 +819,13 @@ describe('personal site API', () => {
       expect(updated.body.item.title).toBe('更新后的项目');
       expect(updated.body.item.accent).toBe('violet');
       expect(updated.body.item.featured).toBe(false);
+      expect(updated.body.item).toMatchObject({ portfolio: true, role: '视觉与通信' });
+
+      const moved = await request(app)
+        .put('/api/admin/projects/demo')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ title: '更新后的项目', portfolio: false, role: '', imageAlt: '', tags: ['Python', 'UART'] });
+      expect(moved.body.item).toMatchObject({ portfolio: false, role: '', imageAlt: '', tags: ['Python', 'UART'] });
 
       const removed = await request(app)
         .delete('/api/admin/projects/demo')

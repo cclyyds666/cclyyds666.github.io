@@ -126,6 +126,17 @@ export function createDatabase(connectionString) {
         );
       `);
 
+      await client.query(`
+        ALTER TABLE projects
+          ADD COLUMN IF NOT EXISTS portfolio BOOLEAN NOT NULL DEFAULT FALSE,
+          ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT '',
+          ADD COLUMN IF NOT EXISTS image_alt TEXT NOT NULL DEFAULT '';
+        CREATE TABLE IF NOT EXISTS project_imports (
+          name TEXT PRIMARY KEY,
+          applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+
       // project_photos 表（项目图集，随项目级联删除）
       await client.query(`
         CREATE TABLE IF NOT EXISTS project_photos (

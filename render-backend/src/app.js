@@ -6,6 +6,7 @@ import { createToken, hashPassword, verifyPassword } from './auth.js';
 import { createDatabase } from './db/database.js';
 import {
   MAX_PROJECT_PHOTOS,
+  insertProject,
   isValidProjectId,
   normalizeProjectId,
   parsePhotoUpdatePayload,
@@ -489,28 +490,7 @@ export function createApp(options = {}) {
 
     const v = parsed.value;
     try {
-      const { rows } = await pool.query(
-        `INSERT INTO projects
-           (id, title, glyph, accent, featured, status, year, summary, tags, link, repo, image, detail, sort_order)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12, $13, $14)
-         RETURNING *`,
-        [
-          id,
-          v.title,
-          v.glyph,
-          v.accent,
-          v.featured,
-          v.status,
-          v.year,
-          v.summary,
-          JSON.stringify(v.tags),
-          v.link,
-          v.repo,
-          v.image,
-          v.detail,
-          v.sort_order
-        ]
-      );
+      const { rows } = await insertProject(pool, id, v);
       return res.status(201).json({ item: projectResponse(rows[0]) });
     } catch (error) {
       if (error?.code === '23505' || String(error?.message).includes('duplicate key')) {
@@ -533,7 +513,8 @@ export function createApp(options = {}) {
         `UPDATE projects
          SET title = $1, glyph = $2, accent = $3, featured = $4, status = $5, year = $6,
              summary = $7, tags = $8::jsonb, link = $9, repo = $10, image = $11, detail = $12,
-             sort_order = $13, updated_at = NOW()
+             sort_order = $13, portfolio = COALESCE($15, portfolio), role = COALESCE($16, role),
+             image_alt = COALESCE($17, CASE WHEN image = $11 THEN image_alt ELSE '' END), updated_at = NOW()
          WHERE id = $14
          RETURNING *`,
         [
@@ -550,7 +531,10 @@ export function createApp(options = {}) {
           v.image,
           v.detail,
           v.sort_order,
-          id
+          id,
+          req.body.portfolio === undefined ? null : v.portfolio,
+          req.body.role === undefined ? null : v.role,
+          req.body.imageAlt === undefined ? null : v.image_alt
         ]
       );
       if (rows.length === 0) {
@@ -710,7 +694,7 @@ export function createApp(options = {}) {
       );
       if (!rows.length) return res.status(404).json({ message: '没有找到这张照片，可能已被删除。' });
       await pool.query(
-        'UPDATE projects SET image = $1, updated_at = NOW() WHERE id = $2 AND image = $3',
+        "UPDATE projects SET image = $1, image_alt = '', updated_at = NOW() WHERE id = $2 AND image = $3",
         ['', projectId, photoCoverPath(projectId, photoId)]
       );
       return res.status(204).end();
@@ -744,7 +728,7 @@ export function createApp(options = {}) {
       }
 
       const { rows } = await pool.query(
-        'UPDATE projects SET image = $1, updated_at = NOW() WHERE id = $2 RETURNING *',
+        "UPDATE projects SET image = $1, image_alt = '', updated_at = NOW() WHERE id = $2 RETURNING *",
         [image, projectId]
       );
       if (!rows.length) {
